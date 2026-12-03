@@ -388,6 +388,15 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
 .crew:last-child{border-bottom:none}.crew-role{color:var(--text3)}.crew-name{font-weight:600;text-align:right}
 .rules{list-style:none;font-size:13.5px;line-height:1.5;color:var(--text2)}
 .rules li{padding:6px 0 6px 14px;position:relative}.rules li::before{content:"";position:absolute;left:0;top:13px;width:6px;height:6px;border-radius:50%;background:var(--accent3)}
+
+/* ── Cumpleaños ── */
+.bd-today{background:linear-gradient(135deg,rgba(244,114,182,.16),rgba(251,191,36,.10));border-color:rgba(244,114,182,.45)!important}
+.bd-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.bd-row:last-child{border-bottom:none}
+.bd-name{font-weight:600;flex:1;min-width:0}.bd-when{color:var(--text3);font-size:13px;white-space:nowrap}
+.bd-pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(244,114,182,.18);color:#f9a8d4;white-space:nowrap}
+.bd-sel{padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font:inherit;font-size:13px}
+.bd-list{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px 20px;max-width:760px}
 .asis-me{font-weight:600;font-size:15px;margin:2px 0 10px}
 .asis select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font:inherit;font-size:14px}
 .asis-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -457,6 +466,9 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
     <span class="nav-icon"><i class="fa fa-users"></i></span><span>Integrantes</span>
     <span class="nav-badge" id="badge-integrantes">0</span>
   </div>
+  <div class="nav-item" onclick="showModule('cumples')">
+    <span class="nav-icon"><i class="fa fa-cake-candles"></i></span><span>Cumpleaños</span>
+  </div>
   <div class="nav-item" onclick="showModule('canciones')">
     <span class="nav-icon"><i class="fa fa-music"></i></span><span>Canciones</span>
     <span class="nav-badge" id="badge-canciones">0</span>
@@ -520,6 +532,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
     <button onclick="showModule('calendario');closeMore()"><i class="fa fa-calendar"></i>Calendario</button>
     <button onclick="showModule('ensayos');closeMore()"><i class="fa fa-guitar"></i>Ensayos</button>
     <button onclick="showModule('partituras');closeMore()"><i class="fa fa-file-lines"></i>Partituras</button>
+    <button onclick="showModule('cumples');closeMore()"><i class="fa fa-cake-candles"></i>Cumpleaños</button>
     <button onclick="showModule('roles');closeMore()"><i class="fa fa-id-badge"></i>Roles</button>
     <button onclick="showModule('inventario');closeMore()"><i class="fa fa-box"></i>Inventario</button>
     <button onclick="showModule('notificaciones');closeMore()"><i class="fa fa-bell"></i>Avisos</button>
@@ -564,6 +577,15 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
         </div>
       </div>
       <div class="member-grid" id="member-grid"></div>
+    </div>
+
+    <!-- CUMPLEAÑOS -->
+    <div class="module" id="mod-cumples">
+      <div class="section-header">
+        <div><div class="section-title">Cumpleaños</div><div class="section-sub">Las fechas del equipo y el saludo al grupo de alabanza</div></div>
+        <div class="no-ro" style="display:flex;gap:10px"><button class="btn-secondary" onclick="bdayIcs()"><i class="fa fa-calendar-plus"></i> Agregar a mi calendario (.ics)</button></div>
+      </div>
+      <div id="cumples-body"></div>
     </div>
 
     <!-- CANCIONES -->
@@ -729,6 +751,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
       <div class="form-field"><label>Estado</label><select id="int-estado"><option>Activo</option><option>Inactivo</option></select></div>
       <div class="form-field"><label>Teléfono (WhatsApp)</label><input type="tel" id="int-telefono" placeholder="+57 300 000 0000"></div>
       <div class="form-field"><label>Email</label><input type="email" id="int-email" placeholder="correo@email.com"></div>
+      <div class="form-field span2"><label>Cumpleaños (día y mes)</label><div style="display:flex;gap:8px"><select id="int-cd" class="bd-sel" style="flex:1"></select><select id="int-cm" class="bd-sel" style="flex:2"></select></div></div>
       <div class="form-field span2"><label>Notas</label><textarea id="int-notas" placeholder="Observaciones..."></textarea></div>
     </div>
     <input type="hidden" id="int-edit-id">
@@ -1395,7 +1418,7 @@ function fmtDate(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart
 let currentModule='dashboard';
 const moduleTitles={dashboard:'Inicio',integrantes:'Integrantes',canciones:'Repertorio',
   partituras:'Partituras',setlists:'Set Lists',roles:'Roles',calendario:'Calendario',
-  notificaciones:'Notificaciones',inventario:'Inventario',historial:'Historial',
+  notificaciones:'Notificaciones',inventario:'Inventario',historial:'Historial',cumples:'Cumpleaños',
   ensayos:'Ensayos — Jueves'};
 
 function showModule(name) {
@@ -1413,6 +1436,7 @@ function showModule(name) {
 function renderModule(n) {
   if(n==='dashboard') renderDashboard();
   if(n==='integrantes') renderIntegrantes();
+  if(n==='cumples') renderCumples();
   if(n==='canciones') renderCanciones();
   if(n==='partituras') renderPartituras();
   if(n==='setlists') renderSetlists();
@@ -1587,11 +1611,104 @@ function renderDashboard(){
       +(ens?`<section><h3>Próximo ensayo</h3><div class="crew"><span class="crew-role">${_esc(fechaLarga(new Date(ens.fecha+'T00:00:00')))}</span><span class="crew-name">${_esc(ens.hora||'')}${ens.hora?' h':''}</span></div></section>`:'')
       +((!CLOUD.on||CLOUD.editor)?pendBlock(list,sls,cans,ints):'');
   }
+  { const bd=bdayBlock(); if(bd.html) side=bd.today?bd.html+side:side+bd.html; }
   const laterHtml=later.length?`<section class="later"><h3>Los domingos que siguen</h3>${later.map(s=>`<div class="later-row" ${s.sl?`onclick="verPrograma('${s.sl.id}')"`:''}><div class="later-d">${s.start.getDate()}<small>${_esc(s.start.toLocaleDateString('es-CL',{month:'short'}))}</small></div><div><div class="later-n">${_esc(s.data.nombre||'Servicio dominical')}</div><div class="later-s">${s.sl?_esc(s.sl.nombre):'Sin Set List asignado'}</div></div><span class="later-s">${s.sl?slEntries(s.sl).filter(e=>!e.blk).length+' canciones':''}</span></div>`).join('')}</section>`:'';
   root.innerHTML=`<div class="home-grid"><div>${main}</div><aside class="side">${side}</aside></div>${laterHtml}
     <div class="home-meta"><span><b>${ints.length}</b> integrantes</span><span><b>${cans.length}</b> canciones</span><span><b>${sls.length}</b> set lists</span><span><b>${inv.length}</b> equipos</span></div>`;
   homeFirst=false; paintCountdown(); homeTimer=setInterval(paintCountdown,20000);
-  updateBadges();
+  updateBadges(); bdayRemind();
+}
+
+// ══ CUMPLEAÑOS ═══════════════════════════════════════════════════════════
+// Cada integrante guarda `cumple` = 'MM-DD' (sin año). El saludo se arma aquí y se envía al grupo desde WhatsApp.
+const BD_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function bdayFirst(m){ const t=(m.nombre||'').split(/\s+/).filter(x=>x&&/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(x)&&!/["“”]/.test(x)); return t[0]||(m.nombre||''); }
+function bdayFillSel(dId,mId,val){
+  const d=document.getElementById(dId), m=document.getElementById(mId); if(!d||!m) return; const [vm,vd]=(val||'').split('-');
+  d.innerHTML='<option value="">Día</option>'+Array.from({length:31},(_,i)=>{const v=String(i+1).padStart(2,'0');return '<option value="'+v+'"'+(v===vd?' selected':'')+'>'+(i+1)+'</option>';}).join('');
+  m.innerHTML='<option value="">Mes</option>'+BD_MESES.map((n,i)=>{const v=String(i+1).padStart(2,'0');return '<option value="'+v+'"'+(v===vm?' selected':'')+'>'+n[0].toUpperCase()+n.slice(1)+'</option>';}).join('');
+}
+function bdayActive(){ return DB.get('integrantes').filter(i=>(i.estado||'Activo')==='Activo'); }
+function bdayOn(md){ return bdayActive().filter(i=>i.cumple===md); }
+function bdayNext(md){ // días hasta el próximo cumpleaños (0 = hoy)
+  const [m,d]=md.split('-').map(Number); const t=new Date(); t.setHours(0,0,0,0);
+  let y=t.getFullYear(); let dt=new Date(y,m-1,d); if(m===2&&d===29&&dt.getMonth()!==1) dt=new Date(y,1,28);
+  if(dt<t){ y++; dt=new Date(y,m-1,d); if(m===2&&d===29&&dt.getMonth()!==1) dt=new Date(y,1,28); }
+  return {days:Math.round((dt-t)/864e5),date:dt};
+}
+function bdayLabel(md){ const [m,d]=md.split('-').map(Number); return d+' de '+BD_MESES[m-1]; }
+function bdayIn(n){ return n===0?'¡Hoy!':n===1?'Mañana':'en '+n+' días'; }
+function bdayBlock(){
+  const list=bdayActive().filter(i=>i.cumple).map(i=>({i,n:bdayNext(i.cumple)})).sort((a,b)=>a.n.days-b.n.days);
+  const canSend=!CLOUD.on||CLOUD.editor; const today=list.filter(x=>x.n.days===0), soon=list.filter(x=>x.n.days>0&&x.n.days<=30).slice(0,3);
+  if(!list.length){ return {today:false,html:canSend?'<section class="no-ro"><h3>Cumpleaños</h3><p style="color:var(--text3);font-size:13.5px;line-height:1.5">Aún no hay fechas cargadas.</p><button class="linklike" onclick="showModule(\'cumples\')">Agregar las fechas del equipo</button></section>':''}; }
+  if(!today.length&&!soon.length) return {today:false,html:''};
+  let h='<section'+(today.length?' class="bd-today"':'')+'><h3>'+(today.length?'🎂 Hoy hay cumpleaños':'Próximos cumpleaños')+'</h3>';
+  today.forEach(x=>{ h+='<div class="bd-row"><span class="bd-name">'+_esc(x.i.nombre)+'</span>'+(canSend?'<button class="btn-primary no-ro" style="padding:7px 12px" onclick="bdayGreet(\''+x.i.id+'\')"><i class="fa-brands fa-whatsapp"></i> Saludar al grupo</button>':'<span class="bd-pill">¡Feliz cumpleaños!</span>')+'</div>'; });
+  soon.forEach(x=>{ h+='<div class="bd-row"><span class="bd-name">'+_esc(x.i.nombre)+'</span><span class="bd-when">'+_esc(bdayLabel(x.i.cumple))+' · '+bdayIn(x.n.days)+'</span></div>'; });
+  return {today:today.length>0,html:h+'</section>'};
+}
+let _bdReminded=false;
+function bdayRemind(){ if(_bdReminded) return; if(CLOUD.on&&!CLOUD.editor) return; const t=new Date(); const md=String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  const n=bdayOn(md); if(n.length){ _bdReminded=true; setTimeout(()=>showToast('🎂 Hoy cumple '+n.map(bdayFirst).join(' y ')+'. Saluda al grupo desde Inicio','info'),900); } }
+function renderCumples(){
+  const body=document.getElementById('cumples-body'); if(!body) return; const canEd=!CLOUD.on||CLOUD.editor;
+  const all=bdayActive(); const withD=all.filter(i=>i.cumple).map(i=>({i,n:bdayNext(i.cumple)})).sort((a,b)=>a.n.days-b.n.days); const without=all.filter(i=>!i.cumple);
+  const row=(i,n)=>'<div class="bd-row"><div class="avatar" style="background:'+avColor(i.nombre)+';width:36px;height:36px;font-size:13px">'+initials(i.nombre)+'</div><span class="bd-name">'+_esc(i.nombre)+'<div class="bd-when" style="font-weight:400">'+_esc(i.instrumento||'')+'</div></span>'
+    +(canEd?'<span class="no-ro" style="display:flex;gap:6px"><select class="bd-sel" id="bdd-'+i.id+'" onchange="bdaySet(\''+i.id+'\')"></select><select class="bd-sel" id="bdm-'+i.id+'" onchange="bdaySet(\''+i.id+'\')"></select></span>':(n?'<span class="bd-when">'+_esc(bdayLabel(i.cumple))+'</span>':'<span class="bd-when">—</span>'))
+    +(n?'<span class="bd-pill" style="min-width:74px;text-align:center">'+bdayIn(n.days)+'</span>':'')
+    +(n&&n.days===0&&canEd?'<button class="btn-primary no-ro" style="padding:7px 12px" onclick="bdayGreet(\''+i.id+'\')"><i class="fa-brands fa-whatsapp"></i> Saludar</button>':'')+'</div>';
+  let h='<div class="bd-list">'+(withD.length?withD.map(x=>row(x.i,x.n)).join(''):'')+without.map(i=>row(i,null)).join('')+'</div>';
+  if(canEd) h+='<p class="no-ro" style="color:var(--text3);font-size:12.5px;max-width:760px;margin-top:12px;line-height:1.5">Elige día y mes de cada integrante y se guarda al instante. El día del cumpleaños, el panel de Inicio muestra «Saludar al grupo» y, si abres la app ese día, te avisa. «Agregar a mi calendario» descarga un archivo con todos los cumpleaños que puedes abrir en Google Calendar o en el calendario de tu celular, para que te avise cada año.</p>';
+  if(!all.length) h='<div class="empty-state"><i class="fa fa-cake-candles"></i><p>No hay integrantes activos</p></div>';
+  body.innerHTML=h;
+  if(canEd) all.forEach(i=>bdayFillSel('bdd-'+i.id,'bdm-'+i.id,i.cumple));
+}
+function bdaySet(id){
+  const d=document.getElementById('bdd-'+id).value, m=document.getElementById('bdm-'+id).value;
+  if((d&&!m)||(!d&&m)) return; // espera a tener día y mes
+  const data=DB.get('integrantes'); const k=data.findIndex(x=>x.id===id); if(k<0) return;
+  const md=(d&&m)?m+'-'+d:''; if((data[k].cumple||'')===md) return;
+  data[k]=Object.assign({},data[k],{cumple:md}); DB.set('integrantes',data); renderCumples(); showToast(md?'Cumpleaños guardado':'Fecha quitada');
+}
+const BD_MSGS=[
+  n=>'🎂🎉 *¡Feliz cumpleaños, '+n+'!* 🎉🎂\nHoy todo el Equipo de Alabanza y Adoración de ICI Libertad celebra tu vida. Gracias por servir con tanto corazón.\nQue Dios te bendiga y te guarde (Números 6:24-26). 🙌',
+  n=>'🎉 *¡'+n+', hoy es tu día!* 🎉\nDe parte de todo el equipo de alabanza: gracias por tu entrega y tu servicio. Que este nuevo año de vida venga lleno de la gracia y la paz del Señor. 🎶🙏',
+  n=>'🎂 *¡Feliz cumpleaños, '+n+'!* 🎂\nDios te regaló un año más para adorarle. Te abrazamos fuerte y celebramos contigo hoy. ¡Que sea un día hermoso! 🎶✨'
+];
+let _bdIdx=0,_bdMem=null;
+function bdayGreet(id){
+  if(CLOUD.on&&!CLOUD.editor) return;
+  const m=DB.get('integrantes').find(x=>x.id===id); if(!m) return; _bdMem=m; _bdIdx=0;
+  const cfg=DB.getObj('wa_config'); const link=cfg.link||WA_DEFAULT_LINK;
+  document.querySelector('.wa-md')?.remove();
+  const md=document.createElement('div'); md.className='wa-md';
+  md.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10000;display:flex;align-items:center;justify-content:center;';
+  md.innerHTML=`<div style="background:var(--card);border-radius:12px;padding:22px;width:460px;max-width:95vw;max-height:88vh;overflow-y:auto;font-family:sans-serif">
+    <h3 style="font-size:14px;margin-bottom:10px">🎂 Saludo de cumpleaños para ${_esc(bdayFirst(m))}</h3>
+    <textarea id="wa-text" style="width:100%;height:170px;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:13px"></textarea>
+    <input id="wa-link" value="${link.replace(/"/g,'&quot;')}" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px">
+      <button class="btn-secondary" onclick="document.querySelector('.wa-md').remove()">Cerrar</button>
+      <button class="btn-secondary" onclick="bdayAlt()">Otra versión</button>
+      <button class="btn-secondary" onclick="waCopiarMensaje()">📋 Copiar mensaje</button>
+      <button class="btn-secondary" onclick="waAbrirGrupo()" style="background:#25D366;color:#fff;border-color:#25D366">Copiar y abrir grupo</button>
+    </div></div>`;
+  md.addEventListener('click',e=>{if(e.target===md)md.remove();}); document.body.appendChild(md);
+  document.getElementById('wa-text').value=BD_MSGS[0](bdayFirst(m));
+}
+function bdayAlt(){ _bdIdx=(_bdIdx+1)%BD_MSGS.length; document.getElementById('wa-text').value=BD_MSGS[_bdIdx](bdayFirst(_bdMem)); }
+function bdayIcs(){
+  const list=bdayActive().filter(i=>i.cumple); if(!list.length){ showToast('Primero agrega alguna fecha de cumpleaños','warning'); return; }
+  const esc=t=>String(t).replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n'); const pad=n=>String(n).padStart(2,'0');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Alabanza ICI Libertad//Cumpleanos//ES','CALSCALE:GREGORIAN','X-WR-CALNAME:Cumpleaños — Alabanza ICI Libertad'];
+  list.forEach(i=>{ const n=bdayNext(i.cumple).date; const ds=n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate());
+    const e=new Date(n); e.setDate(e.getDate()+1); const de=e.getFullYear()+pad(e.getMonth()+1)+pad(e.getDate());
+    L.push('BEGIN:VEVENT','UID:cumple-'+i.id+'@alabanza-ici','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d{3}/g,''),'DTSTART;VALUE=DATE:'+ds,'DTEND;VALUE=DATE:'+de,'RRULE:FREQ=YEARLY','TRANSP:TRANSPARENT',
+      'SUMMARY:'+esc('🎂 Cumpleaños de '+bdayFirst(i)+' — saludar al grupo de alabanza'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc('Cumpleaños de '+i.nombre),'TRIGGER;RELATED=START:PT9H','END:VALARM','END:VEVENT'); });
+  L.push('END:VCALENDAR'); const blob=new Blob([L.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='cumpleanos-alabanza.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  showToast('Archivo descargado: ábrelo para agregar los cumpleaños a tu calendario');
 }
 // ── Navegación móvil ──
 function _syncTabs(name){
@@ -1659,7 +1776,8 @@ function openModalIntegrante(id){
     document.getElementById('int-telefono').value=i.telefono;
     document.getElementById('int-email').value=i.email;
     document.getElementById('int-notas').value=i.notas;
-  }
+    bdayFillSel('int-cd','int-cm',i.cumple);
+  } else bdayFillSel('int-cd','int-cm','');
   openModal('modal-integrante');
 }
 function editIntegrante(id){openModalIntegrante(id);}
@@ -1670,7 +1788,8 @@ function saveIntegrante(){
   const obj={id:id||DB.id(),nombre,instrumento:document.getElementById('int-instrumento').value,
     estado:document.getElementById('int-estado').value,telefono:document.getElementById('int-telefono').value,
     email:document.getElementById('int-email').value,notas:document.getElementById('int-notas').value};
-  if(id){const idx=data.findIndex(x=>x.id===id);data[idx]=obj;}else data.push(obj);
+  const cd=document.getElementById('int-cd').value, cm=document.getElementById('int-cm').value; obj.cumple=(cd&&cm)?cm+'-'+cd:'';
+  if(id){const idx=data.findIndex(x=>x.id===id);data[idx]=Object.assign({},data[idx],obj);}else data.push(obj);
   DB.set('integrantes',data);closeModal('modal-integrante');
   renderIntegrantes();updateBadges();showToast(id?'Integrante actualizado':'Integrante agregado');
 }
@@ -2179,6 +2298,7 @@ function renderCalendario(){
       const cNueva=DB.get('canciones').find(x=>x.id===ensayo.cancionNuevaId);
       evHtml+=`<div class="cal-event" style="background:rgba(16,185,129,0.2);color:#34d399"><i class="fa fa-drum" style="margin-right:3px"></i>Ensayo${cNueva?' · '+cNueva.titulo.slice(0,10):''}</div>`;
     }
+    bdayOn(key.slice(5)).forEach(m=>{ evHtml+=`<div class="cal-event" style="background:rgba(244,114,182,0.2);color:#f9a8d4">🎂 ${_esc(bdayFirst(m))}</div>`; });
     cell.innerHTML=numHtml+evHtml;
     if(isSun)cell.onclick=()=>openServicio(key);
     if(isThu)cell.onclick=()=>openEnsayoFromCalendar(key);
