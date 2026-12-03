@@ -942,12 +942,23 @@ function cloudAuthClick(){
     <input id="cl-pass" type="password" placeholder="Contraseña" style="width:100%;padding:9px;margin-bottom:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)">
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn-secondary" id="cl-cancel">Cancelar</button>
-      <button class="btn-secondary" id="cl-ok" style="border-color:var(--accent);color:var(--accent)">Entrar</button></div></div>`;
+      <button class="btn-secondary" id="cl-ok" style="border-color:var(--accent);color:var(--accent)">Entrar</button></div>
+    <div id="cl-msg" style="display:none;margin-top:12px;padding:9px 11px;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:12.5px;line-height:1.5"></div>
+    <div style="margin-top:12px;text-align:right"><a href="#" id="cl-reset" style="font-size:12px;color:var(--text3)">¿Olvidaste la contraseña? Enviar enlace para restablecerla</a></div></div>`;
   document.body.appendChild(md);
   md.addEventListener('click',e=>{if(e.target===md)md.remove();});
   md.querySelector('#cl-cancel').onclick=()=>md.remove();
+  const msg=(t,ok)=>{ const b=md.querySelector('#cl-msg'); b.style.display='block'; b.style.background=ok?'rgba(34,197,94,.12)':'rgba(239,68,68,.12)'; b.style.color=ok?'#86efac':'#fca5a5'; b.textContent=t; };
+  const why=e=>{ const c=(e&&e.code)||''; return ({
+    'auth/too-many-requests':'Firebase bloqueó temporalmente el acceso a esta cuenta por demasiados intentos fallidos. Se libera solo en 15–30 minutos. Para entrar ya, usa «Enviar enlace para restablecerla» y crea una contraseña nueva.',
+    'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Contraseña incorrecta.','auth/user-not-found':'Ese correo no es una cuenta de editor.','auth/invalid-email':'El correo no es válido.',
+    'auth/user-disabled':'Esta cuenta está deshabilitada en Firebase (Authentication → Users).','auth/network-request-failed':'Sin conexión con Firebase. Revisa tu internet e inténtalo otra vez.',
+    'auth/unauthorized-domain':'Este dominio no está autorizado en Firebase (Authentication → Settings → Authorized domains).','auth/operation-not-allowed':'El acceso con correo y contraseña está desactivado en Firebase (Authentication → Sign-in method).'
+  })[c]||('No se pudo entrar ('+(c||'error')+'): '+((e&&e.message)||e)); };
   const go=()=>{ CLOUD.auth.signInWithEmailAndPassword(md.querySelector('#cl-mail').value.trim(), md.querySelector('#cl-pass').value)
-    .then(()=>md.remove()).catch(e=>showToast('No se pudo entrar: '+e.message,'error')); };
+    .then(()=>md.remove()).catch(e=>msg(why(e))); };
+  md.querySelector('#cl-reset').onclick=ev=>{ ev.preventDefault(); const m=md.querySelector('#cl-mail').value.trim(); if(!m){ msg('Escribe tu correo arriba y vuelve a pulsar el enlace.'); return; }
+    CLOUD.auth.sendPasswordResetEmail(m).then(()=>msg('Listo: te envié un enlace a '+m+'. Revisa también spam.',true)).catch(e=>msg(why(e))); };
   md.querySelector('#cl-ok').onclick=go;
   md.querySelector('#cl-pass').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
 }
