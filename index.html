@@ -28,6 +28,35 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);dis
 ::-webkit-scrollbar-track{background:var(--bg2)}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
 
+
+/* REGISTRO Y KPI */
+.rg-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:10px;max-width:900px}
+.rg-kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.rg-kv{font-size:26px;font-weight:800;line-height:1;color:var(--text)}.rg-kv span{font-size:13px;font-weight:500;color:var(--text3)}
+.rg-kl{font-size:12px;color:var(--text2);margin:6px 0 10px}
+.rg-bar{height:4px;background:var(--bg3);border-radius:4px;overflow:hidden}.rg-bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.rg-kl{overflow-wrap:anywhere}
+@media(max-width:560px){.rg-kpis{grid-template-columns:repeat(2,1fr)}.rg-row{flex-wrap:wrap}.rg-sel{flex:1 1 100%;width:auto}}
+.rg-note{font-size:12.5px;color:var(--text3);line-height:1.5;max-width:760px;margin:10px 0 16px}
+.rg-tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin-bottom:16px;max-width:900px}
+.rg-tab{background:none;border:none;border-bottom:2px solid transparent;color:var(--text2);font:600 13.5px 'DM Sans',sans-serif;padding:9px 16px;cursor:pointer;margin-bottom:-1px}
+.rg-tab.on{color:var(--text);border-bottom-color:var(--accent)}
+#rg-pane{max-width:900px}
+.rg-fun{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--text2);margin-bottom:14px}.rg-fun b{color:var(--text);font-size:15px}
+.rg-form{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px}
+.rg-f{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--text3);min-width:0}
+.rg-f input,.rg-f select{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font:13px 'DM Sans',sans-serif;min-width:0}
+.rg-fa{flex:1 1 100%;display:flex;justify-content:flex-end;gap:8px}
+.rg-row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 14px;margin-bottom:8px}
+.rg-row.done .rg-t{color:var(--text2)}
+.rg-main{flex:1;min-width:0}.rg-t{font-size:14px;font-weight:600}.rg-s{font-size:12px;color:var(--text3);margin-top:2px}
+.rg-sel{width:140px;flex:0 0 140px;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font:12.5px 'DM Sans',sans-serif}
+.rg-chk{width:30px;height:30px;flex:0 0 30px;border-radius:50%;border:2px solid var(--border);background:transparent;color:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px}
+.rg-chk.on{background:var(--green);border-color:var(--green);color:#fff}
+.rg-x{background:none;border:none;color:var(--text3);cursor:pointer;padding:6px;font-size:13px}.rg-x:hover{color:var(--red)}
+.rg-h{font-size:12.5px;font-weight:700;color:var(--text2);margin:18px 0 8px}
+.rg-empty{font-size:12.5px;color:var(--text3);padding:6px 2px}
+
 /* SIDEBAR */
 #sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;z-index:100}
 .sidebar-logo{padding:24px 20px 20px;border-bottom:1px solid var(--border)}
@@ -503,6 +532,9 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
   <div class="nav-item" onclick="showModule('planEstrategico')">
     <span class="nav-icon"><i class="fa fa-flag"></i></span><span>Plan Estratégico</span>
   </div>
+  <div class="nav-item no-ro" onclick="showModule('registro')">
+    <span class="nav-icon"><i class="fa fa-seedling"></i></span><span>Registro y KPI</span>
+  </div>
   <div class="sidebar-section-label"><span>Recursos</span></div>
   <div class="nav-item" onclick="showModule('inventario')">
     <span class="nav-icon"><i class="fa fa-guitar"></i></span><span>Inventario</span>
@@ -538,6 +570,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
     <button onclick="showModule('notificaciones');closeMore()"><i class="fa fa-bell"></i>Avisos</button>
     <button onclick="showModule('reglamento');closeMore()"><i class="fa fa-book"></i>Reglamento</button>
     <button onclick="showModule('planEstrategico');closeMore()"><i class="fa fa-flag"></i>Plan</button>
+    <button class="no-ro" onclick="showModule('registro');closeMore()"><i class="fa fa-seedling"></i>Registro</button>
   </div>
   <button class="more-row install-btn" style="display:none" onclick="closeMore();installApp()"><i class="fa fa-mobile-screen"></i> Instalar app</button>
   <button class="more-row" id="more-auth" onclick="closeMore();cloudAuthClick()" style="display:none"></button>
@@ -586,6 +619,14 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
         <div class="no-ro" style="display:flex;gap:10px"><button class="btn-secondary" onclick="bdayIcs()"><i class="fa fa-calendar-plus"></i> Agregar a mi calendario (.ics)</button></div>
       </div>
       <div id="cumples-body"></div>
+    </div>
+
+    <!-- REGISTRO Y KPI -->
+    <div class="module" id="mod-registro">
+      <div class="section-header">
+        <div><div class="section-title">Registro y KPI</div><div class="section-sub">Músicos que vienen de los talleres, lugares por visitar y formación. Alimenta los KPI del Plan Estratégico</div></div>
+      </div>
+      <div id="registro-body"></div>
     </div>
 
     <!-- CANCIONES -->
@@ -1419,7 +1460,7 @@ function fmtDate(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart
 let currentModule='dashboard';
 const moduleTitles={dashboard:'Inicio',integrantes:'Integrantes',canciones:'Repertorio',
   partituras:'Partituras',setlists:'Set Lists',roles:'Roles',calendario:'Calendario',
-  notificaciones:'Notificaciones',inventario:'Inventario',historial:'Historial',cumples:'Cumpleaños',
+  notificaciones:'Notificaciones',inventario:'Inventario',historial:'Historial',cumples:'Cumpleaños',registro:'Registro y KPI',
   ensayos:'Ensayos — Jueves'};
 
 function showModule(name) {
@@ -1438,6 +1479,7 @@ function renderModule(n) {
   if(n==='dashboard') renderDashboard();
   if(n==='integrantes') renderIntegrantes();
   if(n==='cumples') renderCumples();
+  if(n==='registro') renderRegistro();
   if(n==='canciones') renderCanciones();
   if(n==='partituras') renderPartituras();
   if(n==='setlists') renderSetlists();
@@ -3445,6 +3487,7 @@ function renderSlideViewer(tipo) {
   };
   document.addEventListener('keydown', el._kbHandler);
   if(tipo==='reglamento') setTimeout(firmaPadInit,0);
+  if(tipo==='planEstrategico') setTimeout(kpiFill,0);
 }
 
 function _goSlide(tipo, idx) {
@@ -3724,6 +3767,119 @@ function firmasRecordar(){
   md.addEventListener('click',e=>{if(e.target===md)md.remove();}); document.body.appendChild(md); document.getElementById('wa-text').value=msg;
 }
 
+// ── Registro y KPI: semillero de músicos, visitas y formación. Alimenta el panel de KPI del Plan Estratégico ──
+const RG_KEY={sem:'reg_semillero',vis:'reg_visitas',for:'reg_formacion'};
+const RG_EST=['Potencial','En formación','Formado','Integrado','En pausa'];
+const RG_TIPO_VIS=['Acción social','Visita a otra iglesia','Evangelismo','Hospital u hogar','Otro'];
+const RG_TIPO_FOR=['Taller técnico','Estudio bíblico'];
+const RG_META={formados:15,nuevos:3,estudios:12,acciones:4,servicios:52,talleres:4};
+let _rgTab='sem', _rgForm=false;
+const rgIsEd=()=>!CLOUD.on||CLOUD.editor;
+const rgToday=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
+const rgYr=s=>parseInt(String(s||'').slice(0,4),10)||0;
+const rgFmt=s=>{ if(!s) return ''; const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?(+m[3])+' '+BD_MESES[+m[2]-1].slice(0,3).toLowerCase()+' '+m[1]:''; };
+function rgKpi(){
+  const Y=new Date().getFullYear(), sem=DB.get(RG_KEY.sem), vis=DB.get(RG_KEY.vis), fo=DB.get(RG_KEY.for), sv=DB.getObj('servicios'), hoy=rgToday();
+  const sY=s=>rgYr(s.f||s.fecha)===Y;
+  return {
+    year:Y,
+    formados:sem.filter(s=>(s.estado==='Formado'||s.estado==='Integrado')&&sY(s)).length,
+    nuevos:sem.filter(s=>s.estado==='Integrado'&&sY(s)).length,
+    estudios:fo.filter(x=>x.hecha&&x.tipo==='Estudio bíblico'&&rgYr(x.fh)===Y).length,
+    talleres:fo.filter(x=>x.hecha&&x.tipo==='Taller técnico'&&rgYr(x.fh)===Y).length,
+    acciones:vis.filter(x=>x.hecha&&rgYr(x.fh)===Y).length,
+    servicios:Object.keys(sv).filter(k=>/^\d{4}-\d{2}-\d{2}/.test(k)&&k.slice(0,10)<=hoy&&rgYr(k)===Y&&sv[k]&&(sv[k].setlistId||(sv[k].integrantes||[]).length)).length
+  };
+}
+function rgTile(label,val,meta){
+  const pct=Math.max(0,Math.min(100,Math.round(val/meta*100)));
+  return '<div class="rg-kpi"><div class="rg-kv">'+val+'<span> / '+meta+'</span></div><div class="rg-kl">'+label+'</div><div class="rg-bar"><i style="width:'+pct+'%"></i></div></div>';
+}
+function renderRegistro(){
+  const body=document.getElementById('registro-body'); if(!body) return; const ed=rgIsEd(), k=rgKpi();
+  const tabs=[['sem','Semillero'],['vis','Visitas'],['for','Formación']].map(t=>'<button class="rg-tab'+(_rgTab===t[0]?' on':'')+'" onclick="rgTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
+  body.innerHTML='<div class="rg-kpis">'+rgTile('Músicos formados',k.formados,RG_META.formados)+rgTile('Nuevos integrantes',k.nuevos,RG_META.nuevos)+rgTile('Estudios bíblicos',k.estudios,RG_META.estudios)+rgTile('Acciones sociales',k.acciones,RG_META.acciones)+rgTile('Servicios realizados',k.servicios,RG_META.servicios)+rgTile('Talleres técnicos',k.talleres,RG_META.talleres)+'</div>'
+   +'<div class="rg-note">Cifras de '+k.year+', calculadas con lo que registras aquí y con los servicios del calendario. Se reflejan solas en el panel de KPI del Plan Estratégico.</div>'
+   +'<div class="rg-tabs">'+tabs+'</div><div id="rg-pane"></div>';
+  rgPane();
+}
+function rgTab(t){ _rgTab=t; _rgForm=false; renderRegistro(); }
+function rgPane(){
+  const p=document.getElementById('rg-pane'); if(!p) return; const ed=rgIsEd();
+  p.innerHTML=({sem:rgSem,vis:rgVis,for:rgFor})[_rgTab](ed);
+}
+function rgForm(ed,btn,fields){
+  if(!ed) return '';
+  if(!_rgForm) return '<button class="btn-primary no-ro" style="margin-bottom:14px" onclick="rgOpen()"><i class="fa fa-plus"></i> '+btn+'</button>';
+  return '<div class="rg-form no-ro">'+fields+'<div class="rg-fa"><button class="btn-secondary" onclick="rgClose()">Cancelar</button><button class="btn-primary" onclick="rgAdd()">Guardar</button></div></div>';
+}
+function rgOpen(){ _rgForm=true; rgPane(); const f=document.querySelector('#rg-pane .rg-form input'); if(f) f.focus(); }
+function rgClose(){ _rgForm=false; rgPane(); }
+const rgF=(id,lab,inner,w)=>'<label class="rg-f" style="flex:'+(w||1)+' 1 150px"><span>'+lab+'</span>'+inner+'</label>';
+const rgOpts=(arr,sel)=>arr.map(o=>'<option'+(o===sel?' selected':'')+'>'+_esc(o)+'</option>').join('');
+function rgSem(ed){
+  const list=DB.get(RG_KEY.sem), cnt=e=>list.filter(s=>s.estado===e).length;
+  const talleres=[...new Set(DB.get(RG_KEY.for).filter(x=>x.tipo==='Taller técnico').map(x=>x.tema).filter(Boolean))];
+  const funnel='<div class="rg-fun">'+RG_EST.map(e=>'<span><b>'+cnt(e)+'</b> '+e.toLowerCase()+'</span>').join('')+'</div>';
+  const form=rgForm(ed,'Agregar músico potencial',
+    rgF('n','Nombre','<input id="rg-n" placeholder="Nombre y apellido" maxlength="80">',2)+rgF('i','Instrumento o voz','<input id="rg-i" placeholder="Ej.: guitarra" maxlength="40">')
+    +rgF('o','Taller de origen','<input id="rg-o" list="rg-dl" placeholder="Taller donde lo conocimos" maxlength="80"><datalist id="rg-dl">'+talleres.map(t=>'<option value="'+_esc(t)+'">').join('')+'</datalist>',2)
+    +rgF('x','Nota','<input id="rg-x" placeholder="Opcional" maxlength="160">',2));
+  const order=e=>RG_EST.indexOf(e); const rows=list.slice().sort((a,b)=>order(a.estado)-order(b.estado)||String(b.fecha||'').localeCompare(String(a.fecha||'')));
+  const colr={Potencial:'#9ca3d4','En formación':'#38bdf8',Formado:'#f59e0b',Integrado:'#10b981','En pausa':'#6b7299'};
+  const h=rows.map(s=>'<div class="rg-row"><div class="rg-main"><div class="rg-t">'+_esc(s.nombre)+'</div><div class="rg-s">'+[s.instr,s.origen?'Taller: '+s.origen:'',s.fecha?'Contacto: '+rgFmt(s.fecha):''].filter(Boolean).map(_esc).join(' · ')+'</div>'+(s.nota?'<div class="rg-s" style="font-style:italic">'+_esc(s.nota)+'</div>':'')+'</div>'
+    +(ed?'<select class="rg-sel no-ro" style="border-color:'+colr[s.estado]+'" onchange="rgEst(\''+s.id+'\',this.value)">'+rgOpts(RG_EST,s.estado)+'</select>':'<span class="badge" style="background:'+colr[s.estado]+'33;color:'+colr[s.estado]+'">'+_esc(s.estado)+'</span>')
+    +(ed?'<button class="rg-x no-ro" title="Quitar" onclick="rgDel(\'sem\',\''+s.id+'\')"><i class="fa fa-trash"></i></button>':'')+'</div>').join('');
+  return funnel+form+(h||'<div class="empty-state"><i class="fa fa-seedling"></i><p>Aún no hay músicos en el semillero.<br>Agrega a quienes destacan en los talleres y sigue su avance hasta que se integren.</p></div>')
+    +'<p class="rg-note">«Formado» e «Integrado» suman a Músicos formados. «Integrado» suma además a Nuevos integrantes. No se guardan teléfonos: esos datos quedan en tu WhatsApp.</p>';
+}
+function rgVis(ed){
+  const list=DB.get(RG_KEY.vis);
+  const form=rgForm(ed,'Agregar lugar por visitar',
+    rgF('l','Lugar','<input id="rg-l" placeholder="Ej.: Hogar de ancianos…" maxlength="100">',2)+rgF('t','Tipo','<select id="rg-t">'+rgOpts(RG_TIPO_VIS)+'</select>')
+    +rgF('f','Fecha prevista','<input id="rg-f" type="date">')+rgF('r','Responsable','<input id="rg-r" placeholder="Opcional" maxlength="60">')+rgF('x','Nota','<input id="rg-x" placeholder="Opcional" maxlength="160">',2));
+  const pend=list.filter(x=>!x.hecha).sort((a,b)=>String(a.fecha||'9999').localeCompare(String(b.fecha||'9999'))), done=list.filter(x=>x.hecha).sort((a,b)=>String(b.fh||'').localeCompare(String(a.fh||'')));
+  const hoy=rgToday();
+  const row=x=>'<div class="rg-row'+(x.hecha?' done':'')+'">'+(ed?'<button class="rg-chk no-ro'+(x.hecha?' on':'')+'" title="'+(x.hecha?'Marcar como pendiente':'Marcar como lograda')+'" onclick="rgToggle(\'vis\',\''+x.id+'\')"><i class="fa fa-check"></i></button>':'<span class="rg-chk'+(x.hecha?' on':'')+'"><i class="fa fa-check"></i></span>')
+    +'<div class="rg-main"><div class="rg-t">'+_esc(x.lugar)+'</div><div class="rg-s">'+[x.tipo,x.hecha?'Lograda el '+rgFmt(x.fh):(x.fecha?'Prevista: '+rgFmt(x.fecha):'Sin fecha'),x.resp?'Resp.: '+x.resp:''].filter(Boolean).map(_esc).join(' · ')+'</div>'
+    +(x.nota?'<div class="rg-s" style="font-style:italic">'+_esc(x.nota)+'</div>':'')+'</div>'
+    +(!x.hecha&&x.fecha&&x.fecha<hoy?'<span class="badge" style="background:rgba(239,68,68,.2);color:#f87171">Vencida</span>':'')
+    +(ed?'<button class="rg-x no-ro" title="Quitar" onclick="rgDel(\'vis\',\''+x.id+'\')"><i class="fa fa-trash"></i></button>':'')+'</div>';
+  return form+'<div class="rg-h">Por visitar ('+pend.length+')</div>'+(pend.map(row).join('')||'<div class="rg-empty">No hay lugares pendientes.</div>')
+    +'<div class="rg-h">Logradas ('+done.length+')</div>'+(done.map(row).join('')||'<div class="rg-empty">Cuando realices una visita, márcala con ✓ y suma a Acciones sociales.</div>');
+}
+function rgFor(ed){
+  const list=DB.get(RG_KEY.for);
+  const form=rgForm(ed,'Agregar taller o estudio',
+    rgF('t','Tipo','<select id="rg-t">'+rgOpts(RG_TIPO_FOR)+'</select>')+rgF('m','Tema','<input id="rg-m" placeholder="Ej.: Lectura cifrada básica" maxlength="100">',2)
+    +rgF('f','Fecha prevista','<input id="rg-f" type="date">')+rgF('a','Asistentes','<input id="rg-a" type="number" min="0" max="200" placeholder="Al realizarlo">'));
+  const pend=list.filter(x=>!x.hecha).sort((a,b)=>String(a.fecha||'9999').localeCompare(String(b.fecha||'9999'))), done=list.filter(x=>x.hecha).sort((a,b)=>String(b.fh||'').localeCompare(String(a.fh||'')));
+  const hoy=rgToday();
+  const row=x=>'<div class="rg-row'+(x.hecha?' done':'')+'">'+(ed?'<button class="rg-chk no-ro'+(x.hecha?' on':'')+'" title="'+(x.hecha?'Marcar como pendiente':'Marcar como realizado')+'" onclick="rgToggle(\'for\',\''+x.id+'\')"><i class="fa fa-check"></i></button>':'<span class="rg-chk'+(x.hecha?' on':'')+'"><i class="fa fa-check"></i></span>')
+    +'<div class="rg-main"><div class="rg-t">'+_esc(x.tema)+'</div><div class="rg-s">'+[x.tipo,x.hecha?'Realizado el '+rgFmt(x.fh):(x.fecha?'Previsto: '+rgFmt(x.fecha):'Sin fecha'),x.asist!=null&&x.asist!==''?x.asist+' asistentes':''].filter(Boolean).map(_esc).join(' · ')+'</div></div>'
+    +(!x.hecha&&x.fecha&&x.fecha<hoy?'<span class="badge" style="background:rgba(239,68,68,.2);color:#f87171">Vencido</span>':'')
+    +(ed?'<button class="rg-x no-ro" title="Quitar" onclick="rgDel(\'for\',\''+x.id+'\')"><i class="fa fa-trash"></i></button>':'')+'</div>';
+  return form+'<div class="rg-h">Por realizar ('+pend.length+')</div>'+(pend.map(row).join('')||'<div class="rg-empty">No hay talleres ni estudios pendientes.</div>')
+    +'<div class="rg-h">Realizados ('+done.length+')</div>'+(done.map(row).join('')||'<div class="rg-empty">Al realizar uno, márcalo con ✓: los estudios bíblicos suman a su KPI y los talleres alimentan el semillero.</div>');
+}
+const rgId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const rgV=id=>{const e=document.getElementById(id); return e?e.value.trim():'';};
+function rgAdd(){
+  if(!rgIsEd()) return; const t=_rgTab, key=RG_KEY[t]; let it;
+  if(t==='sem'){ if(!rgV('rg-n')){ showToast('Escribe el nombre','warning'); return; } it={id:rgId(),nombre:rgV('rg-n'),instr:rgV('rg-i'),origen:rgV('rg-o'),nota:rgV('rg-x'),estado:'Potencial',fecha:rgToday(),f:rgToday()}; }
+  if(t==='vis'){ if(!rgV('rg-l')){ showToast('Escribe el lugar','warning'); return; } it={id:rgId(),lugar:rgV('rg-l'),tipo:rgV('rg-t'),fecha:rgV('rg-f'),resp:rgV('rg-r'),nota:rgV('rg-x'),hecha:false}; }
+  if(t==='for'){ if(!rgV('rg-m')){ showToast('Escribe el tema','warning'); return; } const a=rgV('rg-a'); it={id:rgId(),tipo:rgV('rg-t'),tema:rgV('rg-m'),fecha:rgV('rg-f'),asist:a===''?'':Math.max(0,Math.min(200,parseInt(a,10)||0)),hecha:false}; }
+  DB.set(key,[...DB.get(key),it]); _rgForm=false; renderRegistro(); showToast('Guardado');
+}
+function rgEst(id,v){ if(!rgIsEd()||RG_EST.indexOf(v)<0) return; const l=DB.get(RG_KEY.sem), i=l.findIndex(x=>x.id===id); if(i<0) return; l[i]=Object.assign({},l[i],{estado:v,f:rgToday()}); DB.set(RG_KEY.sem,l); renderRegistro(); showToast(v==='Integrado'?'¡Nuevo integrante! Suma al KPI':'Estado actualizado'); }
+function rgToggle(t,id){ if(!rgIsEd()) return; const key=RG_KEY[t], l=DB.get(key), i=l.findIndex(x=>x.id===id); if(i<0) return; const h=!l[i].hecha; l[i]=Object.assign({},l[i],{hecha:h,fh:h?rgToday():''}); DB.set(key,l); renderRegistro(); showToast(h?(t==='vis'?'Visita lograda':'Marcado como realizado'):'Vuelve a pendientes'); }
+function rgDel(t,id){ if(!rgIsEd()) return; if(!confirm('¿Quitar este registro? Los KPI se recalculan.')) return; const key=RG_KEY[t]; DB.set(key,DB.get(key).filter(x=>x.id!==id)); renderRegistro(); }
+// Rellena en pantalla (sin tocar lo guardado) las cifras del panel de KPI del Plan Estratégico
+function kpiFill(){
+  const el=document.getElementById('mod-planEstrategico'); if(!el||_docEdit) return; const k=rgKpi();
+  const map={'músicos formados':k.formados,'nuevos integrantes':k.nuevos,'estudios bíblicos':k.estudios,'acciones sociales':k.acciones,'servicios realizados':k.servicios};
+  el.querySelectorAll('div').forEach(d=>{ if(d.children.length) return; const t=(d.textContent||'').trim().toLowerCase(); if(t in map){ const v=d.nextElementSibling; if(v&&!v.children.length&&/^\d+%?$/.test(v.textContent.trim())){ v.textContent=map[t]; d.title='Se calcula desde Registro y KPI'; } } });
+}
 function renderReglamento()     { _slideIdx.reglamento     = _slideIdx.reglamento||0;     renderSlideViewer('reglamento'); }
 function renderPlanEstrategico(){ _slideIdx.planEstrategico = _slideIdx.planEstrategico||0; renderSlideViewer('planEstrategico'); }
 
