@@ -3550,6 +3550,8 @@ function fxTemplate(){
    +'<div class="fx-flow" style="max-width:660px;margin:0 auto;">'+steps+'</div>'};
 }
 function docFlujoNueva(){ docCapture(); const E=_docEdit; E.slides.splice(E.idx+1,0,fxTemplate()); E.idx++; docRenderEdit(E.tipo); showToast('Lámina creada. Úsala con ＋ Paso, − Paso y «Mover» para ubicarla antes de la firma','info'); }
+// El protocolo de llegada queda incluido de fábrica en el Reglamento, justo antes del Acuerdo de Adhesión (editable desde ✏️ Editar).
+(function(){ const i=REGL_SLIDES.findIndex(x=>/Acuerdo de Adhesi/.test(x.titulo||'')); if(i>0&&!REGL_SLIDES.some(x=>/Protocolo de llegada/.test(x.titulo||''))){ const f=fxTemplate(); f.label='08'; REGL_SLIDES.splice(i,0,f); REGL_SLIDES[i+1].label='09'; } })();
 function docPaso(d){
   const sel=window.getSelection(); let n=sel&&sel.anchorNode; if(n&&n.nodeType===3) n=n.parentElement;
   const st=n&&n.closest?n.closest('.fx-step'):null, body=document.getElementById('de-body');
