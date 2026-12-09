@@ -533,7 +533,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
   <div class="nav-item" onclick="showModule('planEstrategico')">
     <span class="nav-icon"><i class="fa fa-flag"></i></span><span>Plan Estratégico</span>
   </div>
-  <div class="nav-item no-ro" onclick="showModule('registro')">
+  <div class="nav-item" onclick="showModule('registro')">
     <span class="nav-icon"><i class="fa fa-seedling"></i></span><span>Registro y KPI</span>
   </div>
   <div class="sidebar-section-label"><span>Recursos</span></div>
@@ -571,7 +571,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
     <button onclick="showModule('notificaciones');closeMore()"><i class="fa fa-bell"></i>Avisos</button>
     <button onclick="showModule('reglamento');closeMore()"><i class="fa fa-book"></i>Reglamento</button>
     <button onclick="showModule('planEstrategico');closeMore()"><i class="fa fa-flag"></i>Plan</button>
-    <button class="no-ro" onclick="showModule('registro');closeMore()"><i class="fa fa-seedling"></i>Registro</button>
+    <button onclick="showModule('registro');closeMore()"><i class="fa fa-seedling"></i>Registro</button>
   </div>
   <button class="more-row install-btn" style="display:none" onclick="closeMore();installApp()"><i class="fa fa-mobile-screen"></i> Instalar app</button>
   <button class="more-row" id="more-auth" onclick="closeMore();cloudAuthClick()" style="display:none"></button>
@@ -625,7 +625,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
     <!-- REGISTRO Y KPI -->
     <div class="module" id="mod-registro">
       <div class="section-header">
-        <div><div class="section-title">Registro y KPI</div><div class="section-sub">Músicos que vienen de los talleres, lugares por visitar y formación. Alimenta los KPI del Plan Estratégico</div></div>
+        <div><div class="section-title">Registro y KPI</div><div class="section-sub">Reflexiones de los domingos, visitas, formación y los KPI del Plan Estratégico</div></div>
       </div>
       <div id="registro-body"></div>
     </div>
@@ -1656,6 +1656,7 @@ function renderDashboard(){
       +((!CLOUD.on||CLOUD.editor)?pendBlock(list,sls,cans,ints):'');
   }
   { const bd=bdayBlock(); if(bd.html) side=bd.today?bd.html+side:side+bd.html; }
+  { const rb=reflexBlock(); if(rb) side+=rb; }
   const laterHtml=later.length?`<section class="later"><h3>Los domingos que siguen</h3>${later.map(s=>`<div class="later-row" ${s.sl?`onclick="verPrograma('${s.sl.id}')"`:''}><div class="later-d">${s.start.getDate()}<small>${_esc(s.start.toLocaleDateString('es-CL',{month:'short'}))}</small></div><div><div class="later-n">${_esc(s.data.nombre||'Servicio dominical')}</div><div class="later-s">${s.sl?_esc(s.sl.nombre):'Sin Set List asignado'}</div></div><span class="later-s">${s.sl?slEntries(s.sl).filter(e=>!e.blk).length+' canciones':''}</span></div>`).join('')}</section>`:'';
   root.innerHTML=`<div class="home-grid"><div>${main}</div><aside class="side">${side}</aside></div>${laterHtml}
     <div class="home-meta"><span><b>${ints.length}</b> integrantes</span><span><b>${cans.length}</b> canciones</span><span><b>${sls.length}</b> set lists</span><span><b>${inv.length}</b> equipos</span></div>`;
@@ -1691,6 +1692,14 @@ function bdayBlock(){
   today.forEach(x=>{ h+='<div class="bd-row"><span class="bd-name">'+_esc(x.i.nombre)+'</span>'+(canSend?'<button class="btn-primary no-ro" style="padding:7px 12px" onclick="bdayGreet(\''+x.i.id+'\')"><i class="fa-brands fa-whatsapp"></i> Saludar al grupo</button>':'<span class="bd-pill">¡Feliz cumpleaños!</span>')+'</div>'; });
   soon.forEach(x=>{ h+='<div class="bd-row"><span class="bd-name">'+_esc(x.i.nombre)+'</span><span class="bd-when">'+_esc(bdayLabel(x.i.cumple))+' · '+bdayIn(x.n.days)+'</span></div>'; });
   return {today:today.length>0,html:h+'</section>'};
+}
+function reflexBlock(){
+  try{
+    const rf=DB.getObj(RG_KEY.ref), hoy=rgToday(), k=rgKpi(); const d=rgSundays(rf).find(x=>x>=hoy); if(!d) return '';
+    const r=rf[d]||{}, dt=new Date(d+'T12:00:00'), lab=d===hoy?'Hoy':dt.getDate()+' de '+BD_MESES[dt.getMonth()];
+    return '<section><h3>Reflexión bíblica</h3><div class="bd-row"><span class="bd-name">'+_esc(r.q||'Por asignar')+(r.t?'<div class="bd-when" style="font-weight:400">'+_esc(r.t)+'</div>':'')+'</span><span class="bd-when">'+lab+' · 10:30</span></div>'
+      +'<p style="color:var(--text3);font-size:12.5px;line-height:1.5;margin-top:8px">'+k.estudios+' de '+RG_META.estudios+' realizadas en '+k.year+'. <button class="linklike" onclick="showModule(\'registro\')">Ver KPI</button></p></section>';
+  }catch(e){ return ''; }
 }
 let _bdReminded=false;
 function bdayRemind(){ if(_bdReminded) return; if(CLOUD.on&&!CLOUD.editor) return; const t=new Date(); const md=String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
@@ -3820,7 +3829,8 @@ function rgTile(label,val,meta){
 }
 function renderRegistro(){
   const body=document.getElementById('registro-body'); if(!body) return; const ed=rgIsEd(), k=rgKpi();
-  const tabs=[['sem','Semillero'],['vis','Visitas'],['for','Formación'],['ref','Reflexiones']].map(t=>'<button class="rg-tab'+(_rgTab===t[0]?' on':'')+'" onclick="rgTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
+  if(!ed&&_rgTab==='sem') _rgTab='ref';
+  const tabs=[['sem','Semillero'],['vis','Visitas'],['for','Formación'],['ref','Reflexiones']].filter(t=>ed||t[0]!=='sem').map(t=>'<button class="rg-tab'+(_rgTab===t[0]?' on':'')+'" onclick="rgTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
   body.innerHTML='<div class="rg-kpis">'+rgTile('Músicos formados',k.formados,RG_META.formados)+rgTile('Nuevos integrantes',k.nuevos,RG_META.nuevos)+rgTile('Reflexiones y estudios bíblicos',k.estudios,RG_META.estudios)+rgTile('Acciones sociales',k.acciones,RG_META.acciones)+rgTile('Servicios realizados',k.servicios,RG_META.servicios)+rgTile('Canciones lanzadas',k.lanzadas,RG_META.lanzadas)+rgTile('Canciones nuevas este mes',k.mes,RG_META.mes)+rgTile('Talleres técnicos',k.talleres,RG_META.talleres)+'</div>'
    +'<div class="rg-note">Cifras de '+k.year+', calculadas con lo que registras aquí, con los servicios del calendario y con las canciones del Repertorio (una canción cuenta como lanzada cuando está marcada «En repertorio» y tiene un ensayo programado). Se reflejan solas en el panel de KPI del Plan Estratégico.</div>'
    +'<div class="rg-tabs">'+tabs+'</div><div id="rg-pane"></div>';
@@ -3909,7 +3919,7 @@ function rgRef(ed){
      +'<div class="rg-rf"><input list="rg-names" placeholder="¿Quién la realiza?" value="'+_esc(r.q||'')+'" maxlength="60" onchange="rgRefSet(\''+d+'\',\'q\',this.value)"'+(ed?'':' disabled')+'>'
      +'<input placeholder="Tema o pasaje (opcional)" value="'+_esc(r.t||'')+'" maxlength="100" onchange="rgRefSet(\''+d+'\',\'t\',this.value)"'+(ed?'':' disabled')+'></div></div>'
      +(!r.hecha&&d<hoy?'<span class="badge" style="background:rgba(239,68,68,.2);color:#f87171">Sin registrar</span>':'')+'</div>'; };
-  return dl+'<div class="rg-note" style="margin-top:0">Cada domingo a las 10:30, después de la prueba de sonido. Anota quién la realiza y márcala con ✓ al terminar: suma al KPI de Reflexiones y estudios bíblicos ('+k.reflex+' realizadas en '+k.year+').</div>'
+  return dl+'<div class="rg-note" style="margin-top:0">Cada domingo a las 10:30, después de la prueba de sonido. '+(ed?'Anota quién la realiza y márcala con ✓ al terminar: suma al KPI de Reflexiones y estudios bíblicos':'Aquí ves a quién le corresponde cada domingo. Las realizadas suman al KPI de Reflexiones y estudios bíblicos')+' ('+k.reflex+' realizadas en '+k.year+').</div>'
     +(tl?'<div class="rg-fun">'+tl+'</div>':'')
     +'<div class="rg-h">Próximos domingos</div>'+up.map(row).join('')
     +'<div class="rg-h">Domingos anteriores</div>'+(past.map(row).join('')||'<div class="rg-empty">Sin domingos anteriores.</div>');
