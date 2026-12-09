@@ -30,7 +30,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);dis
 
 
 /* REGISTRO Y KPI */
-.rg-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:10px;max-width:900px}
+.rg-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;max-width:900px}
 .rg-kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
 .rg-kv{font-size:26px;font-weight:800;line-height:1;color:var(--text)}.rg-kv span{font-size:13px;font-weight:500;color:var(--text3)}
 .rg-kl{font-size:12px;color:var(--text2);margin:6px 0 10px}
@@ -643,7 +643,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
         </div>
       </div>
       <div class="table-wrap">
-        <table><thead><tr><th>Título</th><th>Artista</th><th>Tono</th><th>BPM</th><th>Género</th><th>Acciones</th></tr></thead>
+        <table><thead><tr><th>Título</th><th>Artista</th><th>Tono</th><th>BPM</th><th>Género</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody id="canciones-tbody"></tbody></table>
       </div>
     </div>
@@ -1850,7 +1850,7 @@ function renderCanciones(){
   if(s) d=d.filter(c=>c.titulo.toLowerCase().includes(s)||c.artista.toLowerCase().includes(s));
   if(ft) d=d.filter(c=>c.tonalidad===ft);
   const tb=document.getElementById('canciones-tbody');
-  if(!d.length){tb.innerHTML=`<tr><td colspan="6"><div class="empty-state"><i class="fa fa-music"></i><p>No hay canciones</p></div></td></tr>`;return;}
+  if(!d.length){tb.innerHTML=`<tr><td colspan="7"><div class="empty-state"><i class="fa fa-music"></i><p>No hay canciones</p></div></td></tr>`;return;}
   tb.innerHTML=d.map(c=>`
     <tr>
       <td><div style="font-weight:600;color:var(--text)">${c.titulo}</div></td>
@@ -1858,12 +1858,19 @@ function renderCanciones(){
       <td><span style="background:${kColor(c.tonalidad)}22;color:${kColor(c.tonalidad)};padding:4px 10px;border-radius:7px;font-weight:800;font-size:13px">${c.tonalidad}</span></td>
       <td>${c.bpm?c.bpm+' bpm':'—'}</td>
       <td><span class="badge badge-purple">${c.genero}</span></td>
+      <td>${cnCell(c)}</td>
       <td style="display:flex;gap:6px">
         ${c.youtube?`<a href="${c.youtube}" target="_blank" class="action-btn action-edit" style="text-decoration:none"><i class="fab fa-youtube"></i></a>`:''}
         <button class="action-btn action-edit" onclick="editCancion('${c.id}')"><i class="fa fa-edit"></i></button>
         <button class="action-btn action-delete" onclick="deleteCancion('${c.id}')"><i class="fa fa-trash"></i></button>
       </td>
     </tr>`).join('');
+}
+function cnCell(c){
+  const e=cnEstado(c), ed=rgIsEd();
+  if(!e.lista) return ed?'<button class="btn-secondary no-ro" style="padding:5px 10px;font-size:12px" onclick="cnLista(\''+c.id+'\')">Marcar lista</button>':'<span style="color:var(--text3);font-size:12px">—</span>';
+  const b=ed?'<button class="no-ro" title="Quitar de repertorio listo" onclick="cnLista(\''+c.id+'\')" style="background:none;border:none;cursor:pointer;padding:0"><span class="badge badge-green">En repertorio</span></button>':'<span class="badge badge-green">En repertorio</span>';
+  return b+'<div style="font-size:11px;margin-top:3px;color:'+(e.ens?'var(--green)':'var(--text3)')+'">'+(e.ens?'Cuenta como lanzada':'Falta programarla en un ensayo')+'</div>';
 }
 function openModalCancion(id){
   document.getElementById('can-edit-id').value='';
@@ -1892,7 +1899,7 @@ function saveCancion(){
     genero:document.getElementById('can-genero').value,tonalidad:document.getElementById('can-tonalidad').value,
     bpm:document.getElementById('can-bpm').value,youtube:document.getElementById('can-youtube').value,
     notas:document.getElementById('can-notas').value};
-  if(id){const idx=data.findIndex(x=>x.id===id);data[idx]=obj;}else data.push(obj);
+  if(id){const idx=data.findIndex(x=>x.id===id);data[idx]=Object.assign({},data[idx],obj);}else data.push(obj);
   DB.set('canciones',data);closeModal('modal-cancion');
   renderCanciones();updateBadges();showToast(id?'Canción actualizada':'Canción agregada');
 }
@@ -2761,7 +2768,7 @@ function renderEnsayos(){
   const total=all.length;
   const programados=all.filter(e=>e.estado==='Programado').length;
   const completados=all.filter(e=>e.estado==='Completado').length;
-  const cancionesNuevas=[...new Set(all.filter(e=>e.cancionNuevaId).map(e=>e.cancionNuevaId))].length;
+  const cancionesNuevas=rgKpi().lanzadas;
   document.getElementById('ensayo-kpis').innerHTML=`
     <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-label">Total Ensayos</div><div class="stat-icon"><i class="fa fa-drum"></i></div></div>
     <div class="stat-card green"><div class="stat-val">${programados}</div><div class="stat-label">Programados</div><div class="stat-icon"><i class="fa fa-calendar-check"></i></div></div>
@@ -3772,14 +3779,26 @@ const RG_KEY={sem:'reg_semillero',vis:'reg_visitas',for:'reg_formacion'};
 const RG_EST=['Potencial','En formación','Formado','Integrado','En pausa'];
 const RG_TIPO_VIS=['Acción social','Visita a otra iglesia','Evangelismo','Hospital u hogar','Otro'];
 const RG_TIPO_FOR=['Taller técnico','Estudio bíblico'];
-const RG_META={formados:15,nuevos:3,estudios:12,acciones:4,servicios:52,talleres:4};
+const RG_META={formados:15,nuevos:3,estudios:12,acciones:4,servicios:52,talleres:4,lanzadas:24,mes:2};
 let _rgTab='sem', _rgForm=false;
 const rgIsEd=()=>!CLOUD.on||CLOUD.editor;
 const rgToday=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
 const rgYr=s=>parseInt(String(s||'').slice(0,4),10)||0;
 const rgFmt=s=>{ if(!s) return ''; const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?(+m[3])+' '+BD_MESES[+m[2]-1].slice(0,3).toLowerCase()+' '+m[1]:''; };
+// Canción lanzada = marcada «lista / en repertorio» Y con al menos un ensayo programado o completado como canción nueva.
+function rgLanzadas(){
+  const hoy=rgToday(), first={};
+  DB.get('ensayos').forEach(e=>{ if(e&&e.cancionNuevaId&&(e.estado==='Programado'||e.estado==='Completado')){ const f=e.fecha||hoy; if(!first[e.cancionNuevaId]||f<first[e.cancionNuevaId]) first[e.cancionNuevaId]=f; } });
+  return DB.get('canciones').filter(c=>c.lista&&first[c.id]).map(c=>{ let f=[c.fl||'',first[c.id]].sort().pop(); if(f>hoy) f=hoy; return {id:c.id,f}; });
+}
+function cnEstado(c){ const ens=DB.get('ensayos').some(e=>e&&e.cancionNuevaId===c.id&&(e.estado==='Programado'||e.estado==='Completado')); return {lista:!!c.lista,ens,cuenta:!!c.lista&&ens}; }
+function cnLista(id){
+  if(!rgIsEd()) return; const l=DB.get('canciones'), i=l.findIndex(x=>x.id===id); if(i<0) return; const on=!l[i].lista;
+  l[i]=Object.assign({},l[i],{lista:on,fl:on?rgToday():''}); DB.set('canciones',l); renderCanciones();
+  showToast(on?'En repertorio. Cuenta como lanzada cuando tenga un ensayo programado':'Quitada del repertorio listo');
+}
 function rgKpi(){
-  const Y=new Date().getFullYear(), sem=DB.get(RG_KEY.sem), vis=DB.get(RG_KEY.vis), fo=DB.get(RG_KEY.for), sv=DB.getObj('servicios'), hoy=rgToday();
+  const Y=new Date().getFullYear(), sem=DB.get(RG_KEY.sem), vis=DB.get(RG_KEY.vis), fo=DB.get(RG_KEY.for), sv=DB.getObj('servicios'), hoy=rgToday(), lz=rgLanzadas();
   const sY=s=>rgYr(s.f||s.fecha)===Y;
   return {
     year:Y,
@@ -3788,6 +3807,8 @@ function rgKpi(){
     estudios:fo.filter(x=>x.hecha&&x.tipo==='Estudio bíblico'&&rgYr(x.fh)===Y).length,
     talleres:fo.filter(x=>x.hecha&&x.tipo==='Taller técnico'&&rgYr(x.fh)===Y).length,
     acciones:vis.filter(x=>x.hecha&&rgYr(x.fh)===Y).length,
+    lanzadas:lz.filter(x=>rgYr(x.f)===Y).length,
+    mes:lz.filter(x=>x.f.slice(0,7)===hoy.slice(0,7)).length,
     servicios:Object.keys(sv).filter(k=>/^\d{4}-\d{2}-\d{2}/.test(k)&&k.slice(0,10)<=hoy&&rgYr(k)===Y&&sv[k]&&(sv[k].setlistId||(sv[k].integrantes||[]).length)).length
   };
 }
@@ -3798,8 +3819,8 @@ function rgTile(label,val,meta){
 function renderRegistro(){
   const body=document.getElementById('registro-body'); if(!body) return; const ed=rgIsEd(), k=rgKpi();
   const tabs=[['sem','Semillero'],['vis','Visitas'],['for','Formación']].map(t=>'<button class="rg-tab'+(_rgTab===t[0]?' on':'')+'" onclick="rgTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
-  body.innerHTML='<div class="rg-kpis">'+rgTile('Músicos formados',k.formados,RG_META.formados)+rgTile('Nuevos integrantes',k.nuevos,RG_META.nuevos)+rgTile('Estudios bíblicos',k.estudios,RG_META.estudios)+rgTile('Acciones sociales',k.acciones,RG_META.acciones)+rgTile('Servicios realizados',k.servicios,RG_META.servicios)+rgTile('Talleres técnicos',k.talleres,RG_META.talleres)+'</div>'
-   +'<div class="rg-note">Cifras de '+k.year+', calculadas con lo que registras aquí y con los servicios del calendario. Se reflejan solas en el panel de KPI del Plan Estratégico.</div>'
+  body.innerHTML='<div class="rg-kpis">'+rgTile('Músicos formados',k.formados,RG_META.formados)+rgTile('Nuevos integrantes',k.nuevos,RG_META.nuevos)+rgTile('Estudios bíblicos',k.estudios,RG_META.estudios)+rgTile('Acciones sociales',k.acciones,RG_META.acciones)+rgTile('Servicios realizados',k.servicios,RG_META.servicios)+rgTile('Canciones lanzadas',k.lanzadas,RG_META.lanzadas)+rgTile('Canciones nuevas este mes',k.mes,RG_META.mes)+rgTile('Talleres técnicos',k.talleres,RG_META.talleres)+'</div>'
+   +'<div class="rg-note">Cifras de '+k.year+', calculadas con lo que registras aquí, con los servicios del calendario y con las canciones del Repertorio (una canción cuenta como lanzada cuando está marcada «En repertorio» y tiene un ensayo programado). Se reflejan solas en el panel de KPI del Plan Estratégico.</div>'
    +'<div class="rg-tabs">'+tabs+'</div><div id="rg-pane"></div>';
   rgPane();
 }
@@ -3877,7 +3898,7 @@ function rgDel(t,id){ if(!rgIsEd()) return; if(!confirm('¿Quitar este registro?
 // Rellena en pantalla (sin tocar lo guardado) las cifras del panel de KPI del Plan Estratégico
 function kpiFill(){
   const el=document.getElementById('mod-planEstrategico'); if(!el||_docEdit) return; const k=rgKpi();
-  const map={'músicos formados':k.formados,'nuevos integrantes':k.nuevos,'estudios bíblicos':k.estudios,'acciones sociales':k.acciones,'servicios realizados':k.servicios};
+  const map={'músicos formados':k.formados,'nuevos integrantes':k.nuevos,'estudios bíblicos':k.estudios,'acciones sociales':k.acciones,'servicios realizados':k.servicios,'canciones lanzadas':k.lanzadas,'canciones nuevas/mes':k.mes};
   el.querySelectorAll('div').forEach(d=>{ if(d.children.length) return; const t=(d.textContent||'').trim().toLowerCase(); if(t in map){ const v=d.nextElementSibling; if(v&&!v.children.length&&/^\d+%?$/.test(v.textContent.trim())){ v.textContent=map[t]; d.title='Se calcula desde Registro y KPI'; } } });
 }
 function renderReglamento()     { _slideIdx.reglamento     = _slideIdx.reglamento||0;     renderSlideViewer('reglamento'); }
