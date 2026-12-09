@@ -29,6 +29,20 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);dis
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
 
 
+
+#cl-gate{position:fixed;inset:0;z-index:20000;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px;font-family:'DM Sans',sans-serif}
+.gt-card{width:360px;max-width:100%;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:30px 26px;text-align:center}
+.gt-logo{width:46px;height:46px;margin:0 auto 12px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+.gt-card h1{font-size:19px;font-weight:700;margin-bottom:6px;color:var(--text)}
+.gt-p{font-size:13.5px;color:var(--text2);line-height:1.55;margin:8px 0 18px}
+.gt-g{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border-radius:8px;border:1px solid #dadce0;background:#fff;color:#3c4043;font:600 14px 'DM Sans',sans-serif;cursor:pointer}
+.gt-or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--text3);font-size:12px}.gt-or:before,.gt-or:after{content:'';flex:1;height:1px;background:var(--border)}
+.gt-card input{width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font:14px 'DM Sans',sans-serif}
+.gt-row{display:flex;gap:8px;margin-top:4px}.gt-b{flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);font:600 13px 'DM Sans',sans-serif;cursor:pointer}.gt-b.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.gt-a{display:inline-block;margin-top:12px;font-size:12.5px;color:var(--text3)}
+#gt-msg{margin-top:14px;font-size:12.5px;line-height:1.5;border-radius:8px;text-align:left}#gt-msg.err{padding:9px 11px;background:rgba(239,68,68,.12);color:#fca5a5}#gt-msg.ok{padding:9px 11px;background:rgba(34,197,94,.12);color:#86efac}
+#wm{position:fixed;inset:0;pointer-events:none;z-index:9500;display:none;background-repeat:repeat}
+
 /* REGISTRO Y KPI */
 .rg-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;max-width:900px}
 .rg-kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
@@ -995,37 +1009,7 @@ function cloudApplyMode(){
   document.body.classList.toggle('ed', CLOUD.on && CLOUD.editor);
   const b=document.getElementById('cloud-btn'); if(!b||!CLOUD.on) return;
   b.style.display='flex';
-  b.innerHTML = CLOUD.editor ? '<i class="fa fa-pen"></i> Editor · Salir' : '<i class="fa fa-lock"></i> Soy el editor';
-}
-function cloudAuthClick(){
-  if (CLOUD.editor) { CLOUD.auth.signOut(); return; }
-  const md=document.createElement('div');
-  md.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10001;display:flex;align-items:center;justify-content:center;';
-  md.innerHTML=`<div style="background:var(--card);border-radius:12px;padding:22px;width:340px;max-width:92vw;font-family:sans-serif">
-    <h3 style="font-size:15px;margin-bottom:12px">🔐 Acceso de editor</h3>
-    <input id="cl-mail" type="email" placeholder="Correo" style="width:100%;padding:9px;margin-bottom:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)">
-    <input id="cl-pass" type="password" placeholder="Contraseña" style="width:100%;padding:9px;margin-bottom:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)">
-    <div style="display:flex;gap:8px;justify-content:flex-end">
-      <button class="btn-secondary" id="cl-cancel">Cancelar</button>
-      <button class="btn-secondary" id="cl-ok" style="border-color:var(--accent);color:var(--accent)">Entrar</button></div>
-    <div id="cl-msg" style="display:none;margin-top:12px;padding:9px 11px;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:12.5px;line-height:1.5"></div>
-    <div style="margin-top:12px;text-align:right"><a href="#" id="cl-reset" style="font-size:12px;color:var(--text3)">¿Olvidaste la contraseña? Enviar enlace para restablecerla</a></div></div>`;
-  document.body.appendChild(md);
-  md.addEventListener('click',e=>{if(e.target===md)md.remove();});
-  md.querySelector('#cl-cancel').onclick=()=>md.remove();
-  const msg=(t,ok)=>{ const b=md.querySelector('#cl-msg'); b.style.display='block'; b.style.background=ok?'rgba(34,197,94,.12)':'rgba(239,68,68,.12)'; b.style.color=ok?'#86efac':'#fca5a5'; b.textContent=t; };
-  const why=e=>{ const c=(e&&e.code)||''; return ({
-    'auth/too-many-requests':'Firebase bloqueó temporalmente el acceso a esta cuenta por demasiados intentos fallidos. Se libera solo en 15–30 minutos. Para entrar ya, usa «Enviar enlace para restablecerla» y crea una contraseña nueva.',
-    'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Contraseña incorrecta.','auth/user-not-found':'Ese correo no es una cuenta de editor.','auth/invalid-email':'El correo no es válido.',
-    'auth/user-disabled':'Esta cuenta está deshabilitada en Firebase (Authentication → Users).','auth/network-request-failed':'Sin conexión con Firebase. Revisa tu internet e inténtalo otra vez.',
-    'auth/unauthorized-domain':'Este dominio no está autorizado en Firebase (Authentication → Settings → Authorized domains).','auth/operation-not-allowed':'El acceso con correo y contraseña está desactivado en Firebase (Authentication → Sign-in method).'
-  })[c]||('No se pudo entrar ('+(c||'error')+'): '+((e&&e.message)||e)); };
-  const go=()=>{ CLOUD.auth.signInWithEmailAndPassword(md.querySelector('#cl-mail').value.trim(), md.querySelector('#cl-pass').value)
-    .then(()=>md.remove()).catch(e=>msg(why(e))); };
-  md.querySelector('#cl-reset').onclick=ev=>{ ev.preventDefault(); const m=md.querySelector('#cl-mail').value.trim(); if(!m){ msg('Escribe tu correo arriba y vuelve a pulsar el enlace.'); return; }
-    CLOUD.auth.sendPasswordResetEmail(m).then(()=>msg('Listo: te envié un enlace a '+m+'. Revisa también spam.',true)).catch(e=>msg(why(e))); };
-  md.querySelector('#cl-ok').onclick=go;
-  md.querySelector('#cl-pass').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+  b.innerHTML = CLOUD.editor ? '<i class="fa fa-pen"></i> Editor · Salir' : '<i class="fa fa-right-from-bracket"></i> Salir';
 }
 function cloudPublishLocal(){
   const keys=[]; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k&&(k.startsWith('min2_')||k.startsWith('ls_'))) keys.push(k);}
@@ -1045,22 +1029,74 @@ function cloudRefresh(){
   if (document.getElementById('ls-overlay') && document.getElementById('ls-overlay').style.display==='block') return;
   try{ renderModule(currentModule); updateBadges(); }catch(e){}
 }
-function cloudStart(){
-  firebase.initializeApp(CFG.firebase);
-  CLOUD.db=firebase.firestore(); CLOUD.auth=firebase.auth();
-  try{CLOUD.db.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
-  cloudChip('Conectando…','off');
-  CLOUD.auth.onAuthStateChanged(u=>{
-    CLOUD.user=u;
-    CLOUD.editor=!!u && (!CFG.editorEmail || (u.email||'').toLowerCase()===CFG.editorEmail.toLowerCase());
-    cloudApplyMode();
-    if(!CLOUD.first) cloudRefresh();
-    firmaListen();
-  });
+// ── Acceso: cada integrante entra con su cuenta (Google o correo y contraseña) y debe estar en la lista autorizada ──
+function gateEl(){ let g=document.getElementById('cl-gate'); if(!g){ g=document.createElement('div'); g.id='cl-gate'; document.body.appendChild(g); } return g; }
+function gateHide(){ const g=document.getElementById('cl-gate'); if(g) g.remove(); }
+function gateWhy(e){ const c=(e&&e.code)||''; return ({
+  'auth/too-many-requests':'Demasiados intentos fallidos. Espera 15–30 minutos o usa «Olvidé mi contraseña».',
+  'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Contraseña incorrecta.','auth/user-not-found':'No hay una cuenta con ese correo. Usa «Crear cuenta» o entra con Google.',
+  'auth/invalid-email':'El correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.',
+  'auth/email-already-in-use':'Ese correo ya tiene una cuenta. Usa «Entrar» o «Olvidé mi contraseña».','auth/user-disabled':'Esta cuenta está deshabilitada.',
+  'auth/network-request-failed':'Sin conexión. Revisa tu internet e inténtalo otra vez.','auth/popup-closed-by-user':'Cerraste la ventana de Google antes de terminar.','auth/cancelled-popup-request':'Se canceló el ingreso con Google. Inténtalo otra vez.',
+  'auth/unauthorized-domain':'Este sitio no está autorizado en Firebase (Authentication → Settings → Authorized domains).','auth/operation-not-allowed':'Ese método de ingreso no está activado en Firebase (Authentication → Sign-in method).'
+})[c]||('No se pudo entrar ('+(c||'error')+'). '+((e&&e.message)||'')); }
+function cloudGate(state,info){
+  const g=gateEl(), M=_esc(info||'');
+  const G='<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+  let b='';
+  if(state==='load') b='<p class="gt-p">Verificando tu acceso…</p>';
+  else if(state==='login') b='<p class="gt-p">Acceso solo para integrantes del equipo.</p>'
+    +'<button class="gt-g" onclick="gateGoogle()">'+G+' Continuar con Google</button><div class="gt-or"><span>o con correo y contraseña</span></div>'
+    +'<input id="gt-mail" type="email" placeholder="Correo" autocomplete="username"><input id="gt-pass" type="password" placeholder="Contraseña" autocomplete="current-password">'
+    +'<div class="gt-row"><button class="gt-b main" onclick="gateEmail()">Entrar</button><button class="gt-b" onclick="gateCreate()">Crear cuenta</button></div>'
+    +'<a href="#" class="gt-a" onclick="gateReset();return false">Olvidé mi contraseña</a>';
+  else if(state==='verify') b='<p class="gt-p">Te enviamos un correo a <b>'+M+'</b>. Ábrelo, pulsa el enlace de verificación (revisa también spam) y vuelve aquí.</p><div class="gt-row"><button class="gt-b main" onclick="gateVerified()">Ya lo verifiqué</button><button class="gt-b" onclick="gateReenviar()">Reenviar correo</button></div><a href="#" class="gt-a" onclick="CLOUD.auth.signOut();return false">Salir</a>';
+  else if(state==='denied') b='<p class="gt-p">La cuenta <b>'+M+'</b> aún no está autorizada. Pide al director que agregue ese correo y vuelve a entrar.</p><div class="gt-row"><button class="gt-b main" onclick="cloudAfterAuth(CLOUD.user)">Reintentar</button><button class="gt-b" onclick="CLOUD.auth.signOut()">Entrar con otra cuenta</button></div>';
+  else if(state==='offline') b='<p class="gt-p">No pudimos verificar tu acceso para <b>'+M+'</b>. Revisa tu conexión.</p><div class="gt-row"><button class="gt-b main" onclick="cloudAfterAuth(CLOUD.user)">Reintentar</button><button class="gt-b" onclick="CLOUD.auth.signOut()">Salir</button></div>';
+  g.innerHTML='<div class="gt-card"><div class="gt-logo"><i class="fa fa-music"></i></div><h1>Alabanza ICI Libertad</h1>'+b+'<div id="gt-msg"></div></div>';
+  const pw=g.querySelector('#gt-pass'); if(pw) pw.addEventListener('keydown',e=>{ if(e.key==='Enter') gateEmail(); });
+}
+function gateMsg(t,ok){ const m=document.getElementById('gt-msg'); if(!m) return; m.className=ok?'ok':'err'; m.textContent=t; }
+function gateGoogle(){ const pr=new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({prompt:'select_account'});
+  CLOUD.auth.signInWithPopup(pr).catch(e=>{ if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')) CLOUD.auth.signInWithRedirect(pr); else gateMsg(gateWhy(e)); }); }
+function gateEmail(){ const m=(document.getElementById('gt-mail')||{}).value, p=(document.getElementById('gt-pass')||{}).value; if(!m||!p){ gateMsg('Escribe tu correo y tu contraseña.'); return; } CLOUD.auth.signInWithEmailAndPassword(m.trim(),p).catch(e=>gateMsg(gateWhy(e))); }
+function gateCreate(){ const m=(document.getElementById('gt-mail')||{}).value, p=(document.getElementById('gt-pass')||{}).value; if(!m||!p){ gateMsg('Escribe tu correo y elige una contraseña (mínimo 6 caracteres).'); return; }
+  CLOUD.auth.createUserWithEmailAndPassword(m.trim(),p).then(c=>{ try{ c.user.sendEmailVerification(); }catch(e){} }).catch(e=>gateMsg(gateWhy(e))); }
+function gateReset(){ const m=((document.getElementById('gt-mail')||{}).value||'').trim(); if(!m){ gateMsg('Escribe tu correo arriba y vuelve a pulsar el enlace.'); return; } CLOUD.auth.sendPasswordResetEmail(m).then(()=>gateMsg('Listo: te enviamos un enlace a '+m+'. Revisa también spam.',true)).catch(e=>gateMsg(gateWhy(e))); }
+function gateReenviar(){ if(!CLOUD.user) return; CLOUD.user.sendEmailVerification().then(()=>gateMsg('Correo reenviado.',true)).catch(e=>gateMsg(gateWhy(e))); }
+function gateVerified(){ if(!CLOUD.user) return; CLOUD.user.reload().then(()=>CLOUD.user.getIdToken(true)).then(()=>cloudAfterAuth(CLOUD.user)).catch(e=>gateMsg(gateWhy(e))); }
+function cloudAuthClick(){ if(CLOUD.user){ if(confirm('¿Cerrar sesión en este dispositivo?')) CLOUD.auth.signOut(); return; } cloudGate('login'); }
+let _wmLast='';
+function wmUpdate(){
+  const WM=['reglamento','planEstrategico','integrantes','cumples','registro']; let w=document.getElementById('wm');
+  if(!(CLOUD.on&&CLOUD.user&&WM.includes(currentModule))){ if(w) w.style.display='none'; return; }
+  const d=new Date(), nm=String(CLOUD.user.displayName||CLOUD.user.email||'').replace(/[<>&"']/g,''), lab=nm+' · '+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
+  if(!w){ w=document.createElement('div'); w.id='wm'; document.body.appendChild(w); }
+  if(lab!==_wmLast){ _wmLast=lab; const svg='<svg xmlns="http://www.w3.org/2000/svg" width="380" height="230"><text x="24" y="140" transform="rotate(-24 190 115)" font-family="sans-serif" font-size="15" fill="rgba(140,150,190,0.16)">'+lab+'</text></svg>'; w.style.backgroundImage='url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")'; }
+  w.style.display='block';
+}
+let _cloudUnsubs=[];
+function cloudUnlisten(clear){ _cloudUnsubs.forEach(f=>{ try{f();}catch(e){} }); _cloudUnsubs=[]; if(_firUnsub){ try{_firUnsub();}catch(e){} _firUnsub=null; } if(clear){ Object.keys(MEM).forEach(k=>delete MEM[k]); CLOUD.first=true; CLOUD._w=null; CLOUD.editor=false; } }
+function cloudAfterAuth(u){
+  CLOUD.user=u||null;
+  if(!u){ cloudUnlisten(true); cloudApplyMode(); wmUpdate(); cloudGate('login'); return; }
+  const mail=(u.email||'').toLowerCase();
+  const ed=!CFG.editorEmail || mail===CFG.editorEmail.toLowerCase();
+  const viaPass=u.providerData.some(p=>p.providerId==='password')&&!u.providerData.some(p=>p.providerId==='google.com');
+  if(viaPass&&!u.emailVerified&&!ed){ cloudUnlisten(true); cloudApplyMode(); cloudGate('verify',mail); return; }
+  const ok=mode=>{ CLOUD.editor=ed; CLOUD.gateMode=mode; try{ localStorage.setItem('ici_ok_'+mail,'1'); }catch(e){} gateHide(); cloudApplyMode(); cloudListen(); wmUpdate(); };
+  if(ed){ ok('editor'); return; }
+  cloudGate('load');
+  CLOUD.db.collection('acceso').doc(mail).get().then(d=>{ if(d.exists) ok('member'); else { cloudUnlisten(true); cloudApplyMode(); cloudGate('denied',mail); } })
+   .catch(err=>{ if(err&&err.code==='permission-denied'){ ok('soft'); return; } // reglas de acceso aún sin publicar: no se aplica el filtro
+     let prev=false; try{ prev=localStorage.getItem('ici_ok_'+mail)==='1'; }catch(e){} if(prev) ok('offline'); else { cloudApplyMode(); cloudGate('offline',mail); } });
+}
+function cloudListen(){
+  if(_cloudUnsubs.length) return;
   let t=null;
   const firstRender=()=>{ if(!CLOUD.first)return; CLOUD.first=false; cloudApplyMode(); initCalendar(); renderDashboard(); updateBadges();
     if(CLOUD.editor && !DB.get('canciones').length) showToast('La nube está vacía: usa "Publicar mis datos locales"','info'); };
-  CLOUD.db.collection('mod').onSnapshot({includeMetadataChanges:true},snap=>{
+  _cloudUnsubs.push(CLOUD.db.collection('mod').onSnapshot({includeMetadataChanges:true},snap=>{
     snap.docChanges().forEach(ch=>{ if(ch.type==='removed') delete MEM[ch.doc.id]; else MEM[ch.doc.id]=ch.doc.data().d; });
     cloudChip(snap.metadata.fromCache?'Sin conexión':'En vivo', snap.metadata.fromCache?'off':'live');
     if(CLOUD.first){
@@ -1069,14 +1105,22 @@ function cloudStart(){
     } else if(!snap.metadata.hasPendingWrites && !CLOUD.editor){
       clearTimeout(t); t=setTimeout(cloudRefresh,400);
     }
-  }, err=>{ cloudChip('Error de conexión','off'); showToast('Nube: '+err.message,'error'); });
-  // Asistencia: colección independiente. Si las reglas aún no la permiten, la función queda oculta sin afectar nada más.
+  }, err=>{ cloudChip('Error de conexión','off'); if(err&&err.code==='permission-denied'){ cloudGate('denied',(CLOUD.user&&CLOUD.user.email)||''); } else showToast('Nube: '+err.message,'error'); }));
   let ta=null;
-  CLOUD.db.collection('asistencia').onSnapshot(snap=>{
+  _cloudUnsubs.push(CLOUD.db.collection('asistencia').onSnapshot(snap=>{
     ASIS_OK=true;
     snap.docChanges().forEach(ch=>{ if(ch.type==='removed') delete ASIS[ch.doc.id]; else ASIS[ch.doc.id]=ch.doc.data(); });
     clearTimeout(ta); ta=setTimeout(()=>{ if(!CLOUD.first && document.getElementById('home') && currentModule==='dashboard' && !document.getElementById('asis-who')) renderDashboard(); },350);
-  }, err=>{ if(err&&err.code==='permission-denied'){ ASIS_OK=false; } });
+  }, err=>{ if(err&&err.code==='permission-denied'){ ASIS_OK=false; } }));
+  firmaListen();
+}
+function cloudStart(){
+  firebase.initializeApp(CFG.firebase);
+  CLOUD.db=firebase.firestore(); CLOUD.auth=firebase.auth();
+  try{CLOUD.db.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
+  cloudChip('Conectando…','off'); cloudGate('load');
+  try{ CLOUD.auth.getRedirectResult().catch(e=>gateMsg(gateWhy(e))); }catch(e){}
+  CLOUD.auth.onAuthStateChanged(u=>cloudAfterAuth(u));
 }
 
 // ======================== SEED ========================
@@ -1475,6 +1519,7 @@ function showModule(name) {
   currentModule=name;
   _syncTabs(name);
   renderModule(name);
+  try{ wmUpdate(); }catch(e){}
 }
 function renderModule(n) {
   if(n==='dashboard') renderDashboard();
@@ -3830,7 +3875,7 @@ function rgTile(label,val,meta){
 function renderRegistro(){
   const body=document.getElementById('registro-body'); if(!body) return; const ed=rgIsEd(), k=rgKpi();
   if(!ed&&_rgTab==='sem') _rgTab='ref';
-  const tabs=[['sem','Semillero'],['vis','Visitas'],['for','Formación'],['ref','Reflexiones']].filter(t=>ed||t[0]!=='sem').map(t=>'<button class="rg-tab'+(_rgTab===t[0]?' on':'')+'" onclick="rgTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
+  const tabs=[['sem','Semillero'],['vis','Visitas'],['for','Formación'],['ref','Reflexiones'],['acc','Acceso']].filter(t=>t[0]==='acc'?(ed&&CLOUD.on):(ed||t[0]!=='sem')).map(t=>'<button class="rg-tab'+(_rgTab===t[0]?' on':'')+'" onclick="rgTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
   body.innerHTML='<div class="rg-kpis">'+rgTile('Músicos formados',k.formados,RG_META.formados)+rgTile('Nuevos integrantes',k.nuevos,RG_META.nuevos)+rgTile('Reflexiones y estudios bíblicos',k.estudios,RG_META.estudios)+rgTile('Acciones sociales',k.acciones,RG_META.acciones)+rgTile('Servicios realizados',k.servicios,RG_META.servicios)+rgTile('Canciones lanzadas',k.lanzadas,RG_META.lanzadas)+rgTile('Canciones nuevas este mes',k.mes,RG_META.mes)+rgTile('Talleres técnicos',k.talleres,RG_META.talleres)+'</div>'
    +'<div class="rg-note">Cifras de '+k.year+', calculadas con lo que registras aquí, con los servicios del calendario y con las canciones del Repertorio (una canción cuenta como lanzada cuando está marcada «En repertorio» y tiene un ensayo programado). Se reflejan solas en el panel de KPI del Plan Estratégico.</div>'
    +'<div class="rg-tabs">'+tabs+'</div><div id="rg-pane"></div>';
@@ -3839,7 +3884,8 @@ function renderRegistro(){
 function rgTab(t){ _rgTab=t; _rgForm=false; renderRegistro(); }
 function rgPane(){
   const p=document.getElementById('rg-pane'); if(!p) return; const ed=rgIsEd();
-  p.innerHTML=({sem:rgSem,vis:rgVis,for:rgFor,ref:rgRef})[_rgTab](ed);
+  p.innerHTML=({sem:rgSem,vis:rgVis,for:rgFor,ref:rgRef,acc:rgAcc})[_rgTab](ed);
+  if(_rgTab==='acc') rgAccLoad();
 }
 function rgForm(ed,btn,fields){
   if(!ed) return '';
@@ -3926,6 +3972,27 @@ function rgRef(ed){
 }
 function rgRefSet(d,f,v){ if(!rgIsEd()||!/^\d{4}-\d{2}-\d{2}$/.test(d)||(f!=='q'&&f!=='t')) return; const rf=DB.getObj(RG_KEY.ref); rf[d]=Object.assign({},rf[d]||{},{[f]:String(v||'').trim().slice(0,100)}); DB.set(RG_KEY.ref,rf); if(f==='q') renderRegistro(); }
 function rgRefToggle(d){ if(!rgIsEd()||!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; const rf=DB.getObj(RG_KEY.ref), h=!(rf[d]&&rf[d].hecha); rf[d]=Object.assign({},rf[d]||{},{hecha:h}); DB.set(RG_KEY.ref,rf); renderRegistro(); showToast(h?(rf[d].q?'Reflexión realizada. Suma al KPI':'Reflexión realizada. Anota quién la hizo'):'Vuelve a pendiente'); }
+// Acceso: lista de correos autorizados (colección «acceso», un documento por correo). Solo el editor la ve y la modifica.
+function rgAcc(ed){
+  return '<div class="rg-note" style="margin-top:0">Solo los correos de esta lista pueden entrar a la app (además de ti). Escribe el correo de la cuenta con la que cada integrante entrará: si usa Google, su Gmail.</div>'
+   +'<div class="rg-form"><label class="rg-f" style="flex:1 1 100%"><span>Correos a autorizar (uno por línea, o separados por coma)</span><textarea id="rg-mails" rows="3" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font:13px \'DM Sans\',sans-serif" placeholder="nombre@gmail.com"></textarea></label><div class="rg-fa"><button class="btn-primary" onclick="rgAccAdd()">Autorizar</button></div></div>'
+   +'<div id="rg-acc-list"><div class="rg-empty">Cargando…</div></div>';
+}
+function rgAccLoad(){
+  const box=document.getElementById('rg-acc-list'); if(!box||!CLOUD.on||!CLOUD.editor) return;
+  CLOUD.db.collection('acceso').get().then(snap=>{
+    const l=[]; snap.forEach(d=>l.push(d.id)); l.sort(); const b=document.getElementById('rg-acc-list'); if(!b) return;
+    b.innerHTML='<div class="rg-h">Autorizados ('+l.length+')</div>'+(l.map(m=>'<div class="rg-row"><div class="rg-main"><div class="rg-t">'+_esc(m)+'</div></div><button class="rg-x" title="Quitar acceso" onclick="rgAccDel(\''+_esc(m)+'\')"><i class="fa fa-trash"></i></button></div>').join('')||'<div class="rg-empty">Aún no hay correos autorizados.</div>');
+  }).catch(e=>{ const b=document.getElementById('rg-acc-list'); if(b) b.innerHTML='<div class="rg-empty" style="color:#fca5a5">'+(e&&e.code==='permission-denied'?'Falta publicar las reglas nuevas de Firebase (las tienes en el chat). Hasta entonces la lista no se puede guardar.':'No se pudo cargar: '+_esc((e&&e.message)||e))+'</div>'; });
+}
+function rgAccAdd(){
+  if(!CLOUD.on||!CLOUD.editor) return; const t=(document.getElementById('rg-mails')||{}).value||'';
+  const mails=[...new Set((t.toLowerCase().match(/[^\s,;<>"']+@[^\s,;<>"']+\.[^\s,;<>"']+/g)||[]))];
+  if(!mails.length){ showToast('Escribe al menos un correo válido','warning'); return; }
+  const batch=CLOUD.db.batch(); mails.forEach(m=>batch.set(CLOUD.db.collection('acceso').doc(m),{t:firebase.firestore.FieldValue.serverTimestamp(),by:CLOUD.user.email}));
+  batch.commit().then(()=>{ document.getElementById('rg-mails').value=''; showToast(mails.length+' correo(s) autorizado(s)'); rgAccLoad(); }).catch(e=>showToast(e&&e.code==='permission-denied'?'Primero publica las reglas nuevas de Firebase':'No se pudo guardar: '+e.message,'error'));
+}
+function rgAccDel(m){ if(!CLOUD.on||!CLOUD.editor) return; if(!confirm('¿Quitar el acceso de '+m+'? Dejará de poder entrar a la app.')) return; CLOUD.db.collection('acceso').doc(m).delete().then(()=>{ showToast('Acceso quitado'); rgAccLoad(); }).catch(e=>showToast('No se pudo quitar: '+e.message,'error')); }
 const rgId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const rgV=id=>{const e=document.getElementById(id); return e?e.value.trim():'';};
 function rgAdd(){
