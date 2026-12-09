@@ -3648,9 +3648,9 @@ function firmaDoc(f,nombre){ // las tres líneas del acuerdo, ya completas
     +col('<span style="font-size:14px;color:#fff">'+_esc(firmaFecha(f))+'</span>','Fecha')+'</div>';
 }
 function firmaBox(){
-  if(_canEd()&&CLOUD.on) return '<div id="firma-box" style="margin-top:22px;padding:14px 16px;border-radius:10px;border:1px dashed rgba(255,255,255,.2);font-size:12.5px;color:rgba(255,255,255,.6);line-height:1.6">Aquí los integrantes escriben su nombre y dibujan su firma. Tú ves quién firmó, y cada firma, en el botón <b>✍️ Firmas</b> de arriba.</div>';
   const act=bdayActive(), me=firmaMe(), m=act.find(i=>i.id===me);
   let h='<div id="firma-box" style="margin-top:26px;padding:20px;border-radius:12px;background:rgba(82,196,144,.08);border:1px solid rgba(82,196,144,.35);font-family:sans-serif">';
+  if(_canEd()&&CLOUD.on) h+='<p style="font-size:12px;color:rgba(255,255,255,.55);margin-bottom:14px;line-height:1.5;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)">Modo editor: aquí también firmas tú, como integrante. Las firmas de todo el equipo las ves en el botón <b>✍️ Firmas</b> de arriba.</p>';
   if(!m){
     h+='<p style="font-size:14px;font-weight:600;color:#fff;margin-bottom:10px">¿Quién eres?</p><select onchange="firmaQuien(this.value)" style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:14px"><option value="">Elige tu nombre…</option>'+act.map(i=>'<option value="'+i.id+'">'+_esc(i.nombre)+'</option>').join('')+'</select>';
   } else {
