@@ -3170,7 +3170,7 @@ ${[
   ['🎓','Músicos Formados','0','15'],
   ['👤','Nuevos Integrantes','0','3'],
   ['🎵','Canciones Lanzadas','0','24'],
-  ['📖','Estudios Bíblicos','0','12'],
+  ['📖','Estudios Bíblicos','0','52'],
   ['⏰','Asistencia Ensayos','0%','90%'],
   ['📋','Servicios Realizados','0','52'],
   ['🛠️','Con Instrumento Propio','0','12'],
@@ -3780,7 +3780,7 @@ const RG_KEY={sem:'reg_semillero',vis:'reg_visitas',for:'reg_formacion',ref:'reg
 const RG_EST=['Potencial','En formación','Formado','Integrado','En pausa'];
 const RG_TIPO_VIS=['Acción social','Visita a otra iglesia','Evangelismo','Hospital u hogar','Otro'];
 const RG_TIPO_FOR=['Taller técnico','Estudio bíblico'];
-const RG_META={formados:15,nuevos:3,estudios:12,acciones:4,servicios:52,talleres:4,lanzadas:24,mes:2};
+const RG_META={formados:15,nuevos:3,estudios:52,acciones:4,servicios:52,talleres:4,lanzadas:24,mes:2};
 let _rgTab='sem', _rgForm=false;
 const rgIsEd=()=>!CLOUD.on||CLOUD.editor;
 const rgToday=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
@@ -3932,7 +3932,7 @@ function rgDel(t,id){ if(!rgIsEd()) return; if(!confirm('¿Quitar este registro?
 function kpiFill(){
   const el=document.getElementById('mod-planEstrategico'); if(!el||_docEdit) return; const k=rgKpi();
   const map={'músicos formados':k.formados,'nuevos integrantes':k.nuevos,'estudios bíblicos':k.estudios,'estudios biblicos':k.estudios,'reflexiones bíblicas':k.estudios,'reflexiones biblicas':k.estudios,'acciones sociales':k.acciones,'servicios realizados':k.servicios,'canciones lanzadas':k.lanzadas,'canciones nuevas/mes':k.mes};
-  el.querySelectorAll('div').forEach(d=>{ if(d.children.length) return; const t=(d.textContent||'').trim().toLowerCase(); if(t in map){ const v=d.nextElementSibling; if(v&&!v.children.length&&/^\d+%?$/.test(v.textContent.trim())){ v.textContent=map[t]; d.title='Se calcula desde Registro y KPI'; } } });
+  el.querySelectorAll('div').forEach(d=>{ if(d.children.length) return; const t=(d.textContent||'').trim().toLowerCase(); if(t in map){ const v=d.nextElementSibling; if(v&&!v.children.length&&/^\d+%?$/.test(v.textContent.trim())){ v.textContent=map[t]; d.title='Se calcula desde Registro y KPI'; if(map[t]===k.estudios&&/b[ií]blic/.test(t)){ const m=v.nextElementSibling&&v.nextElementSibling.querySelector('strong'); if(m) m.textContent=RG_META.estudios; } } } });
 }
 function renderReglamento()     { _slideIdx.reglamento     = _slideIdx.reglamento||0;     renderSlideViewer('reglamento'); }
 function renderPlanEstrategico(){ _slideIdx.planEstrategico = _slideIdx.planEstrategico||0; renderSlideViewer('planEstrategico'); }
