@@ -3395,7 +3395,7 @@ function renderSlideViewer(tipo) {
   const s   = slides[idx];
   const total = slides.length;
   if(_docEdit && _docEdit.tipo===tipo){ docRenderEdit(tipo); return; }
-  if(tipo==='reglamento') firmaLoad();
+  if(tipo==='reglamento'){ firmaDraftSave(); firmaLoad(); }
 
   el.innerHTML = `
   <div style="height:100%;display:flex;flex-direction:column;background:var(--bg,#0f0f1a);">
@@ -3444,6 +3444,7 @@ function renderSlideViewer(tipo) {
     if(e.key==='ArrowLeft'||e.key==='ArrowUp')    _goSlide(tipo, idx-1);
   };
   document.addEventListener('keydown', el._kbHandler);
+  if(tipo==='reglamento') setTimeout(firmaPadInit,0);
 }
 
 function _goSlide(tipo, idx) {
@@ -3568,28 +3569,79 @@ function firmaLoad(){
 }
 function firmaIr(){ _goSlide('reglamento',docSlides('reglamento').length-1); setTimeout(()=>{ const b=document.getElementById('firma-box'); if(b) b.scrollIntoView({behavior:'smooth',block:'center'}); },60); }
 function firmaQuien(id){ try{ if(id) localStorage.setItem('ici_me',id); else localStorage.removeItem('ici_me'); }catch{} renderSlideViewer('reglamento'); setTimeout(()=>{ const b=document.getElementById('firma-box'); if(b) b.scrollIntoView({block:'center'}); },60); }
+let _firDraft={nombre:'',img:'',ink:0};
+function firmaDraftSave(){
+  const c=document.getElementById('firma-pad'), n=document.getElementById('firma-nombre');
+  if(n) _firDraft.nombre=n.value; if(c&&c._ink){ _firDraft.img=c.toDataURL('image/png'); _firDraft.ink=c._ink; }
+}
+function firmaPadInit(){
+  const c=document.getElementById('firma-pad'); if(!c) return;
+  const r=c.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr);
+  const x=c.getContext('2d'); x.scale(dpr,dpr); x.lineWidth=2.4; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#14213d';
+  c._ink=0;
+  if(_firDraft.img){ const im=new Image(); im.onload=()=>{ x.drawImage(im,0,0,r.width,r.height); c._ink=_firDraft.ink; firmaPadCheck(); }; im.src=_firDraft.img; }
+  const n=document.getElementById('firma-nombre'); if(n&&_firDraft.nombre) n.value=_firDraft.nombre;
+  let down=false,last=null; const pos=e=>{const bb=c.getBoundingClientRect();return {x:e.clientX-bb.left,y:e.clientY-bb.top};};
+  c.addEventListener('pointerdown',e=>{ e.preventDefault(); try{c.setPointerCapture(e.pointerId);}catch{} down=true; last=pos(e); x.beginPath(); x.moveTo(last.x,last.y); x.lineTo(last.x+.01,last.y+.01); x.stroke(); c._ink++; });
+  c.addEventListener('pointermove',e=>{ if(!down) return; const q=pos(e); x.beginPath(); x.moveTo(last.x,last.y); x.lineTo(q.x,q.y); x.stroke(); last=q; c._ink++; });
+  ['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,()=>{ down=false; firmaPadCheck(); }));
+  firmaPadCheck();
+}
+function firmaPadCheck(){
+  const c=document.getElementById('firma-pad'), n=document.getElementById('firma-nombre'), b=document.getElementById('firma-btn'); if(!b||!c||!n) return;
+  const ok=n.value.trim().length>=5 && c._ink>=12; b.disabled=!ok; b.style.opacity=ok?'1':'.45'; b.style.cursor=ok?'pointer':'not-allowed';
+  const h=document.getElementById('firma-hint'); if(h) h.textContent=ok?'Todo listo: pulsa el botón verde.':(n.value.trim().length<5?'Falta escribir tu nombre completo.':'Falta dibujar tu firma en el recuadro.');
+}
+function firmaPadClear(){ const c=document.getElementById('firma-pad'); if(!c) return; c.getContext('2d').clearRect(0,0,c.width,c.height); c._ink=0; _firDraft.img=''; _firDraft.ink=0; firmaPadCheck(); }
+function firmaPng(c){
+  for(const w of [480,360,260]){ const t=document.createElement('canvas'); t.width=w; t.height=Math.round(w/3); const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,t.width,t.height); x.drawImage(c,0,0,t.width,t.height); const u=t.toDataURL('image/png'); if(u.length<55000) return u; }
+  return '';
+}
+function firmaDoc(f,nombre){ // las tres líneas del acuerdo, ya completas
+  const col=(top,lbl)=>'<div style="text-align:center"><div style="min-height:64px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px">'+top+'</div><div style="border-top:1px solid rgba(255,255,255,.35);padding-top:8px;font-size:11px;color:#9aa3b2">'+lbl+'</div></div>';
+  return '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:6px">'
+    +col('<span style="font-size:15px;font-weight:600;color:#fff">'+_esc(f.nf||f.n||nombre||'')+'</span>','Nombre del integrante')
+    +col(f.s?'<img alt="Firma" src="'+_esc(f.s)+'" style="max-width:100%;max-height:64px;background:#fff;border-radius:4px;padding:2px">':'<span style="color:#9aa3b2;font-size:12px">(sin trazo)</span>','Firma')
+    +col('<span style="font-size:14px;color:#fff">'+_esc(firmaFecha(f))+'</span>','Fecha')+'</div>';
+}
 function firmaBox(){
-  if(_canEd()&&CLOUD.on) return '<div id="firma-box" style="margin-top:22px;padding:14px 16px;border-radius:10px;border:1px dashed rgba(255,255,255,.2);font-size:12.5px;color:rgba(255,255,255,.6);line-height:1.6">Aquí los integrantes registran su firma. Tú ves quién firmó en el botón <b>✍️ Firmas</b> de arriba.</div>';
+  if(_canEd()&&CLOUD.on) return '<div id="firma-box" style="margin-top:22px;padding:14px 16px;border-radius:10px;border:1px dashed rgba(255,255,255,.2);font-size:12.5px;color:rgba(255,255,255,.6);line-height:1.6">Aquí los integrantes escriben su nombre y dibujan su firma. Tú ves quién firmó, y cada firma, en el botón <b>✍️ Firmas</b> de arriba.</div>';
   const act=bdayActive(), me=firmaMe(), m=act.find(i=>i.id===me);
   let h='<div id="firma-box" style="margin-top:26px;padding:20px;border-radius:12px;background:rgba(82,196,144,.08);border:1px solid rgba(82,196,144,.35);font-family:sans-serif">';
   if(!m){
     h+='<p style="font-size:14px;font-weight:600;color:#fff;margin-bottom:10px">¿Quién eres?</p><select onchange="firmaQuien(this.value)" style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:14px"><option value="">Elige tu nombre…</option>'+act.map(i=>'<option value="'+i.id+'">'+_esc(i.nombre)+'</option>').join('')+'</select>';
   } else {
     const f=firmaOf(m.id);
-    h+='<p style="font-size:13px;color:rgba(255,255,255,.65);margin-bottom:10px">Firmando como <b style="color:#fff">'+_esc(m.nombre)+'</b> · <a href="#" onclick="firmaQuien(\'\');return false" style="color:#8fb0ff">no soy yo</a></p>';
-    if(f) h+='<div style="padding:14px;border-radius:10px;background:rgba(82,196,144,.16);color:#bff3d9;font-size:14px;font-weight:600">✔ Firmaste la toma de conocimiento el '+_esc(firmaFecha(f))+' · versión '+firmaRev()+'</div>';
-    else h+='<button id="firma-btn" onclick="firmarReglamento()" style="width:100%;padding:15px 18px;border-radius:10px;border:none;background:#2fb67c;color:#fff;font-size:15px;font-weight:700;cursor:pointer;line-height:1.35">✍️ '+FIRMA_TXT+'</button><p style="font-size:11.5px;color:rgba(255,255,255,.5);margin-top:10px;line-height:1.5">Al presionar, queda registrado tu nombre, la fecha y la hora. Es una constancia de que leíste el Reglamento y lo aceptas voluntariamente.</p>';
+    h+='<p style="font-size:13px;color:rgba(255,255,255,.65);margin-bottom:12px">Firmando como <b style="color:#fff">'+_esc(m.nombre)+'</b> · <a href="#" onclick="firmaQuien(\'\');return false" style="color:#8fb0ff">no soy yo</a></p>';
+    if(f) h+=firmaDoc(f,m.nombre)+'<div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(82,196,144,.16);color:#bff3d9;font-size:13.5px;font-weight:600">✔ Toma de conocimiento registrada · versión '+firmaRev()+'</div>';
+    else h+='<label style="display:block;font-size:12px;color:rgba(255,255,255,.65);margin-bottom:5px">Nombre del integrante</label><input id="firma-nombre" oninput="firmaPadCheck()" autocomplete="off" placeholder="Escribe tu nombre completo" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:15px;margin-bottom:14px">'
+      +'<label style="display:block;font-size:12px;color:rgba(255,255,255,.65);margin-bottom:5px">Firma (dibújala con el dedo o el mouse)</label>'
+      +'<canvas id="firma-pad" style="display:block;width:100%;height:170px;background:#fbfbf7;border-radius:8px;touch-action:none;cursor:crosshair"></canvas>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 14px"><span id="firma-hint" style="font-size:12px;color:rgba(255,255,255,.55)"></span><button onclick="firmaPadClear()" style="background:none;border:none;color:#8fb0ff;font-size:12px;cursor:pointer">Borrar y firmar de nuevo</button></div>'
+      +'<button id="firma-btn" onclick="firmarReglamento()" disabled style="width:100%;padding:15px 18px;border-radius:10px;border:none;background:#2fb67c;color:#fff;font-size:15px;font-weight:700;line-height:1.35;opacity:.45;cursor:not-allowed">✍️ '+FIRMA_TXT+'</button><p style="font-size:11.5px;color:rgba(255,255,255,.5);margin-top:10px;line-height:1.5">Al presionar, quedan registrados tu nombre, tu firma, la fecha y la hora. Es una constancia de que leíste el Reglamento y lo aceptas voluntariamente.</p>';
   }
   return h+'</div>';
 }
 function firmarReglamento(){
   const me=firmaMe(), m=bdayActive().find(i=>i.id===me); if(!m) return; const v=firmaRev(), id=firmaId(me,v);
-  if(!confirm('¿Confirmas que '+m.nombre+' lee y acepta el Reglamento de forma voluntaria?')) return;
-  const b=document.getElementById('firma-btn'); if(b){ b.disabled=true; b.style.opacity='.6'; }
-  if(!CLOUD.on){ const o=DB.getObj('firmas'); o[id]={i:me,n:m.nombre,v,t:new Date().toISOString()}; DB.set('firmas',o); FIR[id]=o[id]; renderSlideViewer('reglamento'); showToast('Firma registrada. ¡Gracias!'); return; }
-  CLOUD.db.collection('firmas').doc(id).set({i:me,n:m.nombre,v,t:firebase.firestore.FieldValue.serverTimestamp()})
-    .then(()=>{ FIR[id]={i:me,n:m.nombre,v,t:Date.now()}; renderSlideViewer('reglamento'); showToast('Firma registrada. ¡Gracias!'); })
-    .catch(e=>{ if(b){ b.disabled=false; b.style.opacity=''; } showToast(e&&e.code==='permission-denied'?'No se pudo firmar: aún falta activar las firmas en Firebase. Avisa a Hernán.':'No se pudo firmar: '+e.message,'error'); });
+  const c=document.getElementById('firma-pad'), nf=((document.getElementById('firma-nombre')||{}).value||'').trim();
+  if(!c||nf.length<5||c._ink<12){ firmaPadCheck(); return; }
+  const png=firmaPng(c); if(!png){ showToast('La firma es demasiado compleja: bórrala y hazla más simple','warning'); return; }
+  if(!confirm('¿Confirmas que '+nf+' lee y acepta el Reglamento de forma voluntaria?')) return;
+  const b=document.getElementById('firma-btn'); if(b){ b.disabled=true; b.style.opacity='.5'; }
+  const rec={i:me,n:m.nombre,nf,s:png,v};
+  const done=()=>{ _firDraft={nombre:'',img:'',ink:0}; renderSlideViewer('reglamento'); showToast('Firma registrada. ¡Gracias!'); };
+  if(!CLOUD.on){ const o=DB.getObj('firmas'); o[id]=Object.assign({},rec,{t:new Date().toISOString()}); DB.set('firmas',o); FIR[id]=o[id]; done(); return; }
+  CLOUD.db.collection('firmas').doc(id).set(Object.assign({},rec,{t:firebase.firestore.FieldValue.serverTimestamp()}))
+    .then(()=>{ FIR[id]=Object.assign({},rec,{t:Date.now()}); done(); })
+    .catch(e=>{ if(b){ b.disabled=false; b.style.opacity=''; } showToast(e&&e.code==='permission-denied'?'No se pudo firmar: falta actualizar las reglas de Firebase. Avisa a Hernán.':'No se pudo firmar: '+e.message,'error'); });
+}
+function firmaVer(id){
+  const f=FIR[id]; if(!f) return; document.getElementById('firma-ver')?.remove();
+  const md=document.createElement('div'); md.id='firma-ver'; md.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10002;display:flex;align-items:center;justify-content:center;';
+  md.innerHTML='<div style="background:var(--card);border-radius:12px;padding:22px;width:560px;max-width:95vw;font-family:sans-serif"><h3 style="font-size:14px;margin-bottom:4px">Toma de conocimiento del Reglamento · versión '+_esc(f.v)+'</h3><p style="font-size:12px;color:var(--text3);margin-bottom:16px">Integrante registrado: '+_esc(f.n||'')+'</p>'+firmaDoc(f)+'<div style="text-align:right;margin-top:16px"><button class="btn-secondary" onclick="document.getElementById(\'firma-ver\').remove()">Cerrar</button></div></div>';
+  md.addEventListener('click',e=>{if(e.target===md)md.remove();}); document.body.appendChild(md);
 }
 function firmasPanel(){
   if(!_canEd()) return; document.getElementById('firmas-md')?.remove(); const v=firmaRev(), act=bdayActive();
@@ -3600,7 +3652,7 @@ function firmasPanel(){
   md.innerHTML=`<div style="background:var(--card);border-radius:12px;padding:22px;width:520px;max-width:95vw;max-height:88vh;overflow-y:auto;font-family:sans-serif">
     <h3 style="font-size:15px;margin-bottom:4px">✍️ Firmas del Reglamento · versión ${v}</h3>
     <p style="font-size:13px;color:var(--text3);margin-bottom:12px"><b style="color:var(--text)">${ok} de ${rows.length}</b> integrantes activos han firmado${CLOUD.on&&FIR_OK===false?'<br><span style="color:#fca5a5">Falta activar las firmas en Firebase: publica las reglas nuevas.</span>':''}</p>
-    ${rows.map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px"><span style="width:20px">${r.f?'✅':'⏳'}</span><span style="flex:1;font-weight:600">${_esc(r.i.nombre)}</span><span style="color:var(--text3);font-size:12px">${r.f?_esc(firmaFecha(r.f)):(r.old?'firmó v'+r.old.v+' · pendiente v'+v:'Pendiente')}</span>${r.f?'<button class="no-ro" title="Quitar esta firma" onclick="firmaQuitar(\''+firmaId(r.i.id,v)+'\')" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:14px">✕</button>':''}</div>`).join('')}
+    ${rows.map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px"><span style="width:20px">${r.f?'✅':'⏳'}</span><span style="flex:1;font-weight:600">${_esc(r.i.nombre)}</span><span style="color:var(--text3);font-size:12px">${r.f?_esc(firmaFecha(r.f)):(r.old?'firmó v'+r.old.v+' · pendiente v'+v:'Pendiente')}</span>${r.f?'<button title="Ver nombre y firma" onclick="firmaVer(\''+firmaId(r.i.id,v)+'\')" style="background:none;border:none;color:#8fb0ff;cursor:pointer;font-size:12px">Ver</button>':''}${r.f?'<button class="no-ro" title="Quitar esta firma" onclick="firmaQuitar(\''+firmaId(r.i.id,v)+'\')" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:14px">✕</button>':''}</div>`).join('')}
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">
       <button class="btn-secondary" onclick="document.getElementById('firmas-md').remove()">Cerrar</button>
       <button class="btn-secondary" onclick="firmasCsv()">⬇ Descargar CSV</button>
