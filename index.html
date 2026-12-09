@@ -3512,6 +3512,8 @@ function docRenderEdit(tipo){
     </div>
     <div style="padding:8px 24px;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid rgba(255,255,255,.08)">
       ${bt('<b>N</b> Negrita',"document.execCommand('bold')")}${bt('<i>K</i> Cursiva',"document.execCommand('italic')")}${bt('• Lista',"document.execCommand('insertUnorderedList')")}${bt('↶ Deshacer',"document.execCommand('undo')")}
+      <span style="width:1px;background:rgba(255,255,255,.15);margin:0 4px"></span>
+      ${bt('⛓ Lámina de diagrama de flujo',"docFlujoNueva()")}${bt('＋ Paso',"docPaso(1)",'onmousedown="event.preventDefault()" title="Agrega un paso después del que tienes seleccionado"')}${bt('− Paso',"docPaso(-1)",'onmousedown="event.preventDefault()" title="Quita el paso que tienes seleccionado"')}
       <span style="color:#8a93a3;font-size:12px;align-self:center;margin-left:8px">Haz clic sobre el texto de la lámina y escribe. Nada cambia para el equipo hasta que pulses Guardar.</span>
     </div>
     <div style="flex:1;overflow-y:auto;padding:28px 32px 16px"><div id="de-body" contenteditable="true" spellcheck="true" style="outline:2px dashed rgba(77,124,255,.35);outline-offset:8px;border-radius:6px;min-height:240px">${docClean(s.html)}</div></div>
@@ -3523,6 +3525,46 @@ function docRenderEdit(tipo){
       ${bt('Cancelar',"docCancelar()")}
       <button onclick="docGuardar()" style="padding:8px 20px;border-radius:8px;border:none;background:#4d7cff;color:#fff;font-size:13px;font-weight:700;cursor:pointer">💾 Guardar</button>
     </div></div>`;
+}
+
+// ── Diagrama de flujo editable (plantilla: protocolo de llegada) ──
+const FX_ARROW='<div class="fx-arrow" style="text-align:center;color:rgba(255,255,255,.35);font-size:16px;line-height:1.1;padding:4px 0;">▼</div>';
+function fxStep(n,color,titulo,desc){
+  return '<div class="fx-step" style="display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.04);border:1px solid '+color+'55;border-left:4px solid '+color+';border-radius:10px;padding:14px 16px;">'
+   +'<div class="fx-n" style="flex:0 0 32px;height:32px;border-radius:50%;background:'+color+';color:#0b1020;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;">'+n+'</div>'
+   +'<div style="flex:1"><div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:4px;">'+titulo+'</div><div style="font-size:13px;color:rgba(255,255,255,.78);line-height:1.6;">'+desc+'</div></div></div>';
+}
+function fxTemplate(){
+  const B='#5e8bff', A='#ebae45', G='#52c490';
+  const steps=[
+    fxStep(1,B,'Llegada','<b>Ensayo:</b> jueves 20:00 h &nbsp;·&nbsp; <b>Servicio:</b> domingo 09:30 h'),
+    fxStep(2,B,'Instalar tus equipos','Monitores personales, cables de micrófono o instrumento, caja directa (DI) al snake. Enciende micrófono, instrumento y pedalera, o lo que corresponda a tu labor.'),
+    fxStep(3,B,'Ubicar e instalar el repertorio','En hojas o en equipo digital.'),
+    fxStep(4,A,'Esperar en tu puesto','Espera la indicación del Director de Sonido para iniciar la prueba. <b>Ningún instrumento suena más que el de quien prueba.</b>'),
+    fxStep(5,A,'Prueba de sonido, uno por uno','Cada integrante prueba la mezcla ya ingresada en su canal, hasta quedar en óptimas condiciones. <i>Si no queda óptima, se ajusta y se vuelve a probar.</i>'),
+    fxStep(6,G,'Inicio','<b>Ensayo:</b> 20:30 h &nbsp;·&nbsp; <b>Servicio:</b> 11:00 h. Se comienza con la canción indicada.')
+  ].join(FX_ARROW);
+  return {titulo:'Protocolo de llegada: ensayo y servicio',icon:'⛓',html:
+    '<h2 style="font-size:20px;font-weight:700;margin-bottom:6px;color:#fff;">Protocolo de llegada: ensayo y servicio</h2>'
+   +'<p style="font-size:13px;color:rgba(255,255,255,.6);margin-bottom:20px;">Los pasos que realiza cada integrante, en este orden, al llegar a un ensayo o a un servicio.</p>'
+   +'<div class="fx-flow" style="max-width:660px;margin:0 auto;">'+steps+'</div>'};
+}
+function docFlujoNueva(){ docCapture(); const E=_docEdit; E.slides.splice(E.idx+1,0,fxTemplate()); E.idx++; docRenderEdit(E.tipo); showToast('Lámina creada. Úsala con ＋ Paso, − Paso y «Mover» para ubicarla antes de la firma','info'); }
+function docPaso(d){
+  const sel=window.getSelection(); let n=sel&&sel.anchorNode; if(n&&n.nodeType===3) n=n.parentElement;
+  const st=n&&n.closest?n.closest('.fx-step'):null, body=document.getElementById('de-body');
+  if(!st||!body||!body.contains(st)){ showToast('Primero haz clic dentro de un paso del diagrama','warning'); return; }
+  const flow=st.parentElement;
+  if(d>0){
+    const cl=st.cloneNode(true); const t=cl.children[1].children;
+    t[0].textContent='Nuevo paso'; t[1].textContent='Describe qué debe hacer cada integrante.';
+    st.insertAdjacentHTML('afterend',FX_ARROW); st.nextElementSibling.insertAdjacentElement('afterend',cl);
+  } else {
+    if(flow.querySelectorAll('.fx-step').length<3){ showToast('El diagrama necesita al menos dos pasos','warning'); return; }
+    const a=st.nextElementSibling&&st.nextElementSibling.classList.contains('fx-arrow')?st.nextElementSibling:st.previousElementSibling;
+    if(a&&a.classList.contains('fx-arrow')) a.remove(); st.remove();
+  }
+  flow.querySelectorAll('.fx-step .fx-n').forEach((e,i)=>{ e.textContent=i+1; });
 }
 function docIr(d){ docCapture(); const n=_docEdit.idx+d; if(n<0||n>=_docEdit.slides.length) return; _docEdit.idx=n; docRenderEdit(_docEdit.tipo); }
 function docNueva(){ docCapture(); _docEdit.slides.splice(_docEdit.idx+1,0,{titulo:'Nueva lámina',icon:'📄',html:'<h2 style="font-size:20px;font-weight:700;margin-bottom:16px;color:#fff;">Título</h2><p style="font-size:14px;color:rgba(255,255,255,.8);line-height:1.8;">Escribe aquí…</p>'}); _docEdit.idx++; docRenderEdit(_docEdit.tipo); }
