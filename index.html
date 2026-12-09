@@ -1013,6 +1013,7 @@ function cloudStart(){
     CLOUD.editor=!!u && (!CFG.editorEmail || (u.email||'').toLowerCase()===CFG.editorEmail.toLowerCase());
     cloudApplyMode();
     if(!CLOUD.first) cloudRefresh();
+    firmaListen();
   });
   let t=null;
   const firstRender=()=>{ if(!CLOUD.first)return; CLOUD.first=false; cloudApplyMode(); initCalendar(); renderDashboard(); updateBadges();
@@ -3387,12 +3388,14 @@ ${[
 let _slideIdx = {reglamento:0, planEstrategico:0};
 
 function renderSlideViewer(tipo) {
-  const slides = tipo === 'planEstrategico' ? PLAN_SLIDES : REGL_SLIDES;
+  const slides = docSlides(tipo);
   const el = document.getElementById('mod-'+tipo);
   if(!el) return;
   const idx = _slideIdx[tipo] || 0;
   const s   = slides[idx];
   const total = slides.length;
+  if(_docEdit && _docEdit.tipo===tipo){ docRenderEdit(tipo); return; }
+  if(tipo==='reglamento') firmaLoad();
 
   el.innerHTML = `
   <div style="height:100%;display:flex;flex-direction:column;background:var(--bg,#0f0f1a);">
@@ -3406,7 +3409,8 @@ function renderSlideViewer(tipo) {
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid rgba(77,124,255,.15);flex-shrink:0;">
       <div style="display:flex;align-items:center;gap:10px;">
         <span style="font-size:18px;">${s.icon||'📄'}</span>
-        <span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.85);">${s.titulo}</span>
+        <span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.85);">${_esc(s.titulo)}</span>
+        ${docBarBtns(tipo)}
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:11px;color:#888;font-family:sans-serif;">${idx+1} / ${total}</span>
@@ -3418,7 +3422,7 @@ function renderSlideViewer(tipo) {
 
     <!-- Slide content -->
     <div style="flex:1;overflow-y:auto;padding:28px 32px 16px;">
-      ${s.html}
+      ${docSlideHtml(tipo,s,idx,total)}
     </div>
 
     <!-- Bottom nav -->
@@ -3435,7 +3439,7 @@ function renderSlideViewer(tipo) {
   // Keyboard navigation
   el._kbHandler && document.removeEventListener('keydown', el._kbHandler);
   el._kbHandler = e => {
-    if(currentModule !== tipo) return;
+    if(currentModule !== tipo || _docEdit) return;
     if(e.key==='ArrowRight'||e.key==='ArrowDown') _goSlide(tipo, idx+1);
     if(e.key==='ArrowLeft'||e.key==='ArrowUp')    _goSlide(tipo, idx-1);
   };
@@ -3443,10 +3447,185 @@ function renderSlideViewer(tipo) {
 }
 
 function _goSlide(tipo, idx) {
-  const slides = tipo === 'planEstrategico' ? PLAN_SLIDES : REGL_SLIDES;
+  const slides = docSlides(tipo);
   if(idx < 0 || idx >= slides.length) return;
   _slideIdx[tipo] = idx;
   renderSlideViewer(tipo);
+}
+
+
+// ══ REGLAMENTO Y PLAN: edición en modo editor + firma de toma de conocimiento ═══════════════
+// El contenido original queda en el código (REGL_SLIDES / PLAN_SLIDES). Las ediciones se guardan aparte
+// (claves regl_slides / plan_slides) y, si no existen, se muestra el original. «Restaurar original» las borra.
+let _docEdit=null;
+const FIR={}; let FIR_OK=null, _firUnsub=null;
+const _canEd=()=>!CLOUD.on||CLOUD.editor;
+function docKey(tipo){ return tipo==='reglamento'?'regl_slides':'plan_slides'; }
+function docState(tipo){
+  const o=DB.getObj(docKey(tipo)); const base=tipo==='planEstrategico'?PLAN_SLIDES:REGL_SLIDES;
+  const custom=!!(o&&o.slides&&o.slides.length);
+  return {rev:(o&&o.rev)||1, slides:custom?o.slides:base, custom};
+}
+function docSlides(tipo){ return docState(tipo).slides; }
+function docClean(html){
+  const d=new DOMParser().parseFromString('<div id="r">'+(html||'')+'</div>','text/html'); const r=d.getElementById('r');
+  r.querySelectorAll('script,iframe,object,embed,link,meta,style,form').forEach(n=>n.remove());
+  r.querySelectorAll('*').forEach(n=>{ [...n.attributes].forEach(a=>{ const nm=a.name.toLowerCase(); if(nm.startsWith('on')||nm==='contenteditable'||((nm==='href'||nm==='src')&&/^\s*javascript:/i.test(a.value))) n.removeAttribute(a.name); }); });
+  return r.innerHTML;
+}
+function docBarBtns(tipo){
+  let h='';
+  if(_canEd()){
+    h+='<button class="no-ro" onclick="docEditar(\''+tipo+'\')" style="margin-left:6px;padding:5px 12px;border-radius:7px;border:1px solid rgba(77,124,255,.4);background:rgba(77,124,255,.15);color:#fff;font-size:11px;cursor:pointer;font-family:sans-serif">✏️ Editar</button>';
+    if(tipo==='reglamento'){ const c=firmaCounts(); h+='<button class="no-ro" onclick="firmasPanel()" style="margin-left:6px;padding:5px 12px;border-radius:7px;border:1px solid rgba(82,196,144,.45);background:rgba(82,196,144,.14);color:#fff;font-size:11px;cursor:pointer;font-family:sans-serif">✍️ Firmas'+(c?' ('+c.ok+'/'+c.total+')':'')+'</button>'; }
+  } else if(tipo==='reglamento'){
+    const me=firmaMe(); const ok=me&&firmaOf(me);
+    h+='<button onclick="firmaIr()" style="margin-left:6px;padding:5px 12px;border-radius:7px;border:1px solid '+(ok?'rgba(82,196,144,.5)':'rgba(251,191,36,.55)')+';background:'+(ok?'rgba(82,196,144,.14)':'rgba(251,191,36,.14)')+';color:#fff;font-size:11px;cursor:pointer;font-family:sans-serif">'+(ok?'✔ Reglamento firmado':'✍️ Firmar el reglamento')+'</button>';
+  }
+  return h;
+}
+function docSlideHtml(tipo,s,idx,total){
+  const st=docState(tipo); let h=st.custom?docClean(s.html):s.html;
+  if(tipo==='reglamento' && idx===total-1) h+=firmaBox();
+  return h;
+}
+// ── Edición ──
+function docEditar(tipo){
+  if(!_canEd()) return; const st=docState(tipo);
+  _docEdit={tipo,slides:st.slides.map(x=>({titulo:x.titulo||'',icon:x.icon||'📄',html:x.html||''})),idx:_slideIdx[tipo]||0,custom:st.custom,rev:st.rev};
+  renderSlideViewer(tipo);
+}
+function docCapture(){
+  if(!_docEdit) return; const s=_docEdit.slides[_docEdit.idx]; if(!s) return;
+  const t=document.getElementById('de-titulo'), ic=document.getElementById('de-icon'), b=document.getElementById('de-body');
+  if(t) s.titulo=t.value; if(ic) s.icon=ic.value||'📄'; if(b) s.html=docClean(b.innerHTML);
+}
+function docRenderEdit(tipo){
+  const E=_docEdit, s=E.slides[E.idx], total=E.slides.length, el=document.getElementById('mod-'+tipo);
+  const bt=(lbl,fn,extra)=>'<button onclick="'+fn+'" '+(extra||'')+' style="padding:7px 12px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-size:12px;cursor:pointer;font-family:sans-serif">'+lbl+'</button>';
+  el.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;background:var(--bg,#0f0f1a);font-family:sans-serif">
+    <div style="padding:12px 24px;border-bottom:1px solid rgba(77,124,255,.25);display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(77,124,255,.08)">
+      <b style="color:#fff;font-size:13px;margin-right:6px">✏️ Editando ${tipo==='reglamento'?'el Reglamento':'el Plan Estratégico'} · lámina ${E.idx+1} de ${total}</b>
+      <input id="de-icon" value="${_esc(s.icon)}" maxlength="4" style="width:46px;text-align:center;padding:7px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:16px" title="Emoji de la lámina">
+      <input id="de-titulo" value="${_esc(s.titulo)}" placeholder="Título de la lámina" style="flex:1;min-width:200px;padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:13px">
+    </div>
+    <div style="padding:8px 24px;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid rgba(255,255,255,.08)">
+      ${bt('<b>N</b> Negrita',"document.execCommand('bold')")}${bt('<i>K</i> Cursiva',"document.execCommand('italic')")}${bt('• Lista',"document.execCommand('insertUnorderedList')")}${bt('↶ Deshacer',"document.execCommand('undo')")}
+      <span style="color:#8a93a3;font-size:12px;align-self:center;margin-left:8px">Haz clic sobre el texto de la lámina y escribe. Nada cambia para el equipo hasta que pulses Guardar.</span>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:28px 32px 16px"><div id="de-body" contenteditable="true" spellcheck="true" style="outline:2px dashed rgba(77,124,255,.35);outline-offset:8px;border-radius:6px;min-height:240px">${docClean(s.html)}</div></div>
+    <div style="padding:12px 24px;border-top:1px solid rgba(77,124,255,.25);display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      ${bt('◀',"docIr(-1)",E.idx===0?'disabled':'')}${bt('▶',"docIr(1)",E.idx===total-1?'disabled':'')}
+      ${bt('＋ Lámina nueva',"docNueva()")}${bt('⇦ Mover',"docMover(-1)",E.idx===0?'disabled':'')}${bt('Mover ⇨',"docMover(1)",E.idx===total-1?'disabled':'')}${bt('🗑 Quitar lámina',"docQuitar()")}
+      <span style="flex:1"></span>
+      ${E.custom?bt('Restaurar original',"docRestaurar()"):''}${tipo==='reglamento'?bt('Publicar nueva versión',"docNuevaVersion()"):''}
+      ${bt('Cancelar',"docCancelar()")}
+      <button onclick="docGuardar()" style="padding:8px 20px;border-radius:8px;border:none;background:#4d7cff;color:#fff;font-size:13px;font-weight:700;cursor:pointer">💾 Guardar</button>
+    </div></div>`;
+}
+function docIr(d){ docCapture(); const n=_docEdit.idx+d; if(n<0||n>=_docEdit.slides.length) return; _docEdit.idx=n; docRenderEdit(_docEdit.tipo); }
+function docNueva(){ docCapture(); _docEdit.slides.splice(_docEdit.idx+1,0,{titulo:'Nueva lámina',icon:'📄',html:'<h2 style="font-size:20px;font-weight:700;margin-bottom:16px;color:#fff;">Título</h2><p style="font-size:14px;color:rgba(255,255,255,.8);line-height:1.8;">Escribe aquí…</p>'}); _docEdit.idx++; docRenderEdit(_docEdit.tipo); }
+function docMover(d){ docCapture(); const E=_docEdit,n=E.idx+d; if(n<0||n>=E.slides.length) return; const [m]=E.slides.splice(E.idx,1); E.slides.splice(n,0,m); E.idx=n; docRenderEdit(E.tipo); }
+function docQuitar(){ const E=_docEdit; if(E.slides.length<2){ showToast('Debe quedar al menos una lámina','warning'); return; } if(!confirm('¿Quitar esta lámina? Podrás deshacerlo con «Cancelar» mientras no hayas guardado.')) return; E.slides.splice(E.idx,1); E.idx=Math.max(0,E.idx-1); docRenderEdit(E.tipo); }
+function docCancelar(){ const t=_docEdit.tipo; _docEdit=null; renderSlideViewer(t); }
+function docGuardar(){
+  docCapture(); const E=_docEdit; if(!_canEd()) return;
+  DB.set(docKey(E.tipo),{rev:E.rev,slides:E.slides.map(x=>({titulo:x.titulo,icon:x.icon,html:docClean(x.html)}))});
+  const t=E.tipo; _slideIdx[t]=Math.min(E.idx,E.slides.length-1); _docEdit=null; renderSlideViewer(t); showToast('Guardado: el equipo ya lo ve actualizado');
+}
+function docRestaurar(){
+  if(!confirm('¿Volver al texto original? Se descartan todas las ediciones guardadas de este documento.')) return;
+  const E=_docEdit; DB.set(docKey(E.tipo),{rev:E.rev,slides:[]}); const t=E.tipo; _docEdit=null; _slideIdx[t]=0; renderSlideViewer(t); showToast('Texto original restaurado');
+}
+function docNuevaVersion(){
+  const E=_docEdit; if(!confirm('¿Publicar la versión '+(E.rev+1)+' del Reglamento?\nTodos los integrantes tendrán que volver a firmar. Las firmas anteriores se conservan en el historial.')) return;
+  docCapture(); E.rev++; docGuardar(); showToast('Versión '+E.rev+' publicada: se pedirá una nueva firma');
+}
+// ── Firma de toma de conocimiento ──
+const FIRMA_TXT='Firmo de manera voluntaria la toma de conocimiento (reglamento)';
+function firmaMe(){ try{return localStorage.getItem('ici_me')||'';}catch{return '';} }
+function firmaRev(){ return docState('reglamento').rev; }
+function firmaId(i,v){ return i+'__v'+(v||firmaRev()); }
+function firmaOf(i,v){ return FIR[firmaId(i,v)]||null; }
+function firmaMs(f){ const t=f&&f.t; return t&&t.toMillis?t.toMillis():(typeof t==='number'?t:(t?Date.parse(t):0)); }
+function firmaFecha(f){ const ms=firmaMs(f); if(!ms) return 'ahora'; return new Date(ms).toLocaleString('es-CL',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function firmaCounts(){ if(!_canEd()) return null; if(CLOUD.on && FIR_OK!==true) return null; const act=bdayActive(); return {ok:act.filter(i=>firmaOf(i.id)).length,total:act.length}; }
+function firmaListen(){
+  if(!CLOUD.on) return; if(_firUnsub){ _firUnsub(); _firUnsub=null; }
+  if(!CLOUD.editor){ return; }
+  _firUnsub=CLOUD.db.collection('firmas').onSnapshot(snap=>{
+    FIR_OK=true; snap.docChanges().forEach(ch=>{ if(ch.type==='removed') delete FIR[ch.doc.id]; else FIR[ch.doc.id]=ch.doc.data(); });
+    if(currentModule==='reglamento'&&!_docEdit) renderSlideViewer('reglamento');
+    if(document.getElementById('firmas-md')) firmasPanel();
+  },err=>{ if(err&&err.code==='permission-denied') FIR_OK=false; });
+}
+let _firLoading='';
+function firmaLoad(){
+  const me=firmaMe(); if(!me) return;
+  if(!CLOUD.on){ const o=DB.getObj('firmas'); Object.keys(o).forEach(k=>FIR[k]=o[k]); return; }
+  if(CLOUD.editor) return; const id=firmaId(me); if(FIR[id]||_firLoading===id) return; _firLoading=id;
+  CLOUD.db.collection('firmas').doc(id).get().then(d=>{ _firLoading=''; if(d.exists){ FIR[id]=d.data(); if(currentModule==='reglamento'&&!_docEdit) renderSlideViewer('reglamento'); } }).catch(()=>{ _firLoading=''; });
+}
+function firmaIr(){ _goSlide('reglamento',docSlides('reglamento').length-1); setTimeout(()=>{ const b=document.getElementById('firma-box'); if(b) b.scrollIntoView({behavior:'smooth',block:'center'}); },60); }
+function firmaQuien(id){ try{ if(id) localStorage.setItem('ici_me',id); else localStorage.removeItem('ici_me'); }catch{} renderSlideViewer('reglamento'); setTimeout(()=>{ const b=document.getElementById('firma-box'); if(b) b.scrollIntoView({block:'center'}); },60); }
+function firmaBox(){
+  if(_canEd()&&CLOUD.on) return '<div id="firma-box" style="margin-top:22px;padding:14px 16px;border-radius:10px;border:1px dashed rgba(255,255,255,.2);font-size:12.5px;color:rgba(255,255,255,.6);line-height:1.6">Aquí los integrantes registran su firma. Tú ves quién firmó en el botón <b>✍️ Firmas</b> de arriba.</div>';
+  const act=bdayActive(), me=firmaMe(), m=act.find(i=>i.id===me);
+  let h='<div id="firma-box" style="margin-top:26px;padding:20px;border-radius:12px;background:rgba(82,196,144,.08);border:1px solid rgba(82,196,144,.35);font-family:sans-serif">';
+  if(!m){
+    h+='<p style="font-size:14px;font-weight:600;color:#fff;margin-bottom:10px">¿Quién eres?</p><select onchange="firmaQuien(this.value)" style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:14px"><option value="">Elige tu nombre…</option>'+act.map(i=>'<option value="'+i.id+'">'+_esc(i.nombre)+'</option>').join('')+'</select>';
+  } else {
+    const f=firmaOf(m.id);
+    h+='<p style="font-size:13px;color:rgba(255,255,255,.65);margin-bottom:10px">Firmando como <b style="color:#fff">'+_esc(m.nombre)+'</b> · <a href="#" onclick="firmaQuien(\'\');return false" style="color:#8fb0ff">no soy yo</a></p>';
+    if(f) h+='<div style="padding:14px;border-radius:10px;background:rgba(82,196,144,.16);color:#bff3d9;font-size:14px;font-weight:600">✔ Firmaste la toma de conocimiento el '+_esc(firmaFecha(f))+' · versión '+firmaRev()+'</div>';
+    else h+='<button id="firma-btn" onclick="firmarReglamento()" style="width:100%;padding:15px 18px;border-radius:10px;border:none;background:#2fb67c;color:#fff;font-size:15px;font-weight:700;cursor:pointer;line-height:1.35">✍️ '+FIRMA_TXT+'</button><p style="font-size:11.5px;color:rgba(255,255,255,.5);margin-top:10px;line-height:1.5">Al presionar, queda registrado tu nombre, la fecha y la hora. Es una constancia de que leíste el Reglamento y lo aceptas voluntariamente.</p>';
+  }
+  return h+'</div>';
+}
+function firmarReglamento(){
+  const me=firmaMe(), m=bdayActive().find(i=>i.id===me); if(!m) return; const v=firmaRev(), id=firmaId(me,v);
+  if(!confirm('¿Confirmas que '+m.nombre+' lee y acepta el Reglamento de forma voluntaria?')) return;
+  const b=document.getElementById('firma-btn'); if(b){ b.disabled=true; b.style.opacity='.6'; }
+  if(!CLOUD.on){ const o=DB.getObj('firmas'); o[id]={i:me,n:m.nombre,v,t:new Date().toISOString()}; DB.set('firmas',o); FIR[id]=o[id]; renderSlideViewer('reglamento'); showToast('Firma registrada. ¡Gracias!'); return; }
+  CLOUD.db.collection('firmas').doc(id).set({i:me,n:m.nombre,v,t:firebase.firestore.FieldValue.serverTimestamp()})
+    .then(()=>{ FIR[id]={i:me,n:m.nombre,v,t:Date.now()}; renderSlideViewer('reglamento'); showToast('Firma registrada. ¡Gracias!'); })
+    .catch(e=>{ if(b){ b.disabled=false; b.style.opacity=''; } showToast(e&&e.code==='permission-denied'?'No se pudo firmar: aún falta activar las firmas en Firebase. Avisa a Hernán.':'No se pudo firmar: '+e.message,'error'); });
+}
+function firmasPanel(){
+  if(!_canEd()) return; document.getElementById('firmas-md')?.remove(); const v=firmaRev(), act=bdayActive();
+  const rows=act.map(i=>{ const f=firmaOf(i.id); const old=!f&&Object.keys(FIR).map(k=>FIR[k]).filter(x=>x.i===i.id).sort((a,b)=>b.v-a.v)[0];
+    return {i,f,old}; });
+  const ok=rows.filter(r=>r.f).length, pend=rows.filter(r=>!r.f);
+  const md=document.createElement('div'); md.id='firmas-md'; md.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10000;display:flex;align-items:center;justify-content:center;';
+  md.innerHTML=`<div style="background:var(--card);border-radius:12px;padding:22px;width:520px;max-width:95vw;max-height:88vh;overflow-y:auto;font-family:sans-serif">
+    <h3 style="font-size:15px;margin-bottom:4px">✍️ Firmas del Reglamento · versión ${v}</h3>
+    <p style="font-size:13px;color:var(--text3);margin-bottom:12px"><b style="color:var(--text)">${ok} de ${rows.length}</b> integrantes activos han firmado${CLOUD.on&&FIR_OK===false?'<br><span style="color:#fca5a5">Falta activar las firmas en Firebase: publica las reglas nuevas.</span>':''}</p>
+    ${rows.map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px"><span style="width:20px">${r.f?'✅':'⏳'}</span><span style="flex:1;font-weight:600">${_esc(r.i.nombre)}</span><span style="color:var(--text3);font-size:12px">${r.f?_esc(firmaFecha(r.f)):(r.old?'firmó v'+r.old.v+' · pendiente v'+v:'Pendiente')}</span>${r.f?'<button class="no-ro" title="Quitar esta firma" onclick="firmaQuitar(\''+firmaId(r.i.id,v)+'\')" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:14px">✕</button>':''}</div>`).join('')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">
+      <button class="btn-secondary" onclick="document.getElementById('firmas-md').remove()">Cerrar</button>
+      <button class="btn-secondary" onclick="firmasCsv()">⬇ Descargar CSV</button>
+      ${pend.length?'<button class="btn-secondary" onclick="firmasRecordar()" style="background:#25D366;color:#fff;border-color:#25D366">Recordar a los pendientes</button>':''}
+    </div></div>`;
+  md.addEventListener('click',e=>{if(e.target===md)md.remove();}); document.body.appendChild(md);
+}
+function firmaQuitar(id){ if(!confirm('¿Quitar esta firma? La persona tendrá que firmar de nuevo.')) return;
+  if(!CLOUD.on){ const o=DB.getObj('firmas'); delete o[id]; DB.set('firmas',o); delete FIR[id]; firmasPanel(); return; }
+  CLOUD.db.collection('firmas').doc(id).delete().then(()=>{ delete FIR[id]; firmasPanel(); showToast('Firma quitada'); }).catch(e=>showToast('No se pudo quitar: '+e.message,'error')); }
+function firmasCsv(){
+  const v=firmaRev(); const q=t=>'"'+String(t).replace(/"/g,'""')+'"'; const L=['Integrante,Estado,Fecha y hora,Version'];
+  bdayActive().forEach(i=>{ const f=firmaOf(i.id); L.push([q(i.nombre),f?'Firmó':'Pendiente',f?q(new Date(firmaMs(f)||Date.now()).toLocaleString('es-CL')):'',v].join(',')); });
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\r\n')],{type:'text/csv;charset=utf-8'})); a.download='firmas-reglamento-v'+v+'.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function firmasRecordar(){
+  const pend=bdayActive().filter(i=>!firmaOf(i.id)); const url=location.origin+location.pathname;
+  const msg='Equipo, falta registrar la toma de conocimiento del Reglamento Interno:\n'+pend.map(i=>'• '+i.nombre).join('\n')+'\n\nEntren a '+url+', abran *Reglamento*, lleguen a la última lámina y pulsen el botón verde. ¡Gracias!';
+  const cfg=DB.getObj('wa_config'); const link=cfg.link||WA_DEFAULT_LINK; document.querySelector('.wa-md')?.remove();
+  const md=document.createElement('div'); md.className='wa-md'; md.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10001;display:flex;align-items:center;justify-content:center;';
+  md.innerHTML=`<div style="background:var(--card);border-radius:12px;padding:22px;width:460px;max-width:95vw;font-family:sans-serif"><h3 style="font-size:14px;margin-bottom:10px">Recordar la firma del Reglamento</h3>
+    <textarea id="wa-text" style="width:100%;height:190px;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:13px"></textarea>
+    <input id="wa-link" value="${link.replace(/"/g,'&quot;')}" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn-secondary" onclick="document.querySelector('.wa-md').remove()">Cerrar</button><button class="btn-secondary" onclick="waCopiarMensaje()">📋 Copiar mensaje</button><button class="btn-secondary" onclick="waAbrirGrupo()" style="background:#25D366;color:#fff;border-color:#25D366">Copiar y abrir grupo</button></div></div>`;
+  md.addEventListener('click',e=>{if(e.target===md)md.remove();}); document.body.appendChild(md); document.getElementById('wa-text').value=msg;
 }
 
 function renderReglamento()     { _slideIdx.reglamento     = _slideIdx.reglamento||0;     renderSlideViewer('reglamento'); }
