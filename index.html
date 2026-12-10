@@ -43,6 +43,15 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);dis
 #gt-msg{margin-top:14px;font-size:12.5px;line-height:1.5;border-radius:8px;text-align:left}#gt-msg.err{padding:9px 11px;background:rgba(239,68,68,.12);color:#fca5a5}#gt-msg.ok{padding:9px 11px;background:rgba(34,197,94,.12);color:#86efac}
 #wm{position:fixed;inset:0;pointer-events:none;z-index:9500;display:none;background-repeat:repeat}
 
+
+.au-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card);margin-bottom:8px}
+.au-tb{border-collapse:collapse;width:100%;font-size:12.5px}.au-tb th{font-weight:600;color:var(--text2);padding:9px 6px;white-space:nowrap;border-bottom:1px solid var(--border)}
+.au-tb td{padding:6px 5px;text-align:center;border-bottom:1px solid var(--border)}.au-tb tbody tr:last-child td{border-bottom:none}
+.au-n{text-align:left!important;padding:6px 12px!important;white-space:nowrap;color:var(--text);position:sticky;left:0;background:var(--card);font-weight:500}
+.au-c{display:inline-block;width:22px;height:22px;line-height:22px;margin:0 1px;border-radius:5px;font-size:10.5px;font-weight:700;background:var(--bg3);color:var(--text3)}
+.au-c.x{background:rgba(239,68,68,.22);color:#f87171}.au-c.p{opacity:.45}
+.au-tb tfoot td{border-top:1px solid var(--border);font-weight:700;color:var(--text2)}.au-s.low{color:#fbbf24}
+
 /* REGISTRO Y KPI */
 .rg-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;max-width:900px}
 .rg-kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
@@ -536,6 +545,9 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
   <div class="nav-item" onclick="showModule('calendario')">
     <span class="nav-icon"><i class="fa fa-calendar"></i></span><span>Calendario</span>
   </div>
+  <div class="nav-item" onclick="showModule('disponibilidad')">
+    <span class="nav-icon"><i class="fa fa-umbrella-beach"></i></span><span>Disponibilidad</span>
+  </div>
   <div class="nav-item" onclick="showModule('notificaciones')">
     <span class="nav-icon"><i class="fa fa-bell"></i></span><span>Notificaciones</span>
   </div>
@@ -577,6 +589,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
   <div style="font-family:var(--display);font-weight:700;font-size:18px">Más secciones</div>
   <div class="more-grid">
     <button onclick="showModule('calendario');closeMore()"><i class="fa fa-calendar"></i>Calendario</button>
+    <button onclick="showModule('disponibilidad');closeMore()"><i class="fa fa-umbrella-beach"></i>Disponibilidad</button>
     <button onclick="showModule('ensayos');closeMore()"><i class="fa fa-guitar"></i>Ensayos</button>
     <button onclick="showModule('partituras');closeMore()"><i class="fa fa-file-lines"></i>Partituras</button>
     <button onclick="showModule('cumples');closeMore()"><i class="fa fa-cake-candles"></i>Cumpleaños</button>
@@ -634,6 +647,12 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
         <div class="no-ro" style="display:flex;gap:10px"><button class="btn-secondary" onclick="bdayIcs()"><i class="fa fa-calendar-plus"></i> Agregar a mi calendario (.ics)</button></div>
       </div>
       <div id="cumples-body"></div>
+    </div>
+
+    <!-- DISPONIBILIDAD -->
+    <div class="module" id="mod-disponibilidad">
+      <div class="section-header"><div><div class="section-title">Disponibilidad</div><div class="section-sub">Vacaciones y ausencias del equipo: con quién cuentas cada semana</div></div></div>
+      <div id="disp-body" style="max-width:1000px"></div>
     </div>
 
     <!-- REGISTRO Y KPI -->
@@ -1505,7 +1524,7 @@ function fmtDate(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart
 let currentModule='dashboard';
 const moduleTitles={dashboard:'Inicio',integrantes:'Integrantes',canciones:'Repertorio',
   partituras:'Partituras',setlists:'Set Lists',roles:'Roles',calendario:'Calendario',
-  notificaciones:'Notificaciones',inventario:'Inventario',historial:'Historial',cumples:'Cumpleaños',registro:'Registro y KPI',
+  notificaciones:'Notificaciones',inventario:'Inventario',historial:'Historial',cumples:'Cumpleaños',registro:'Registro y KPI',disponibilidad:'Disponibilidad',
   ensayos:'Ensayos — Jueves'};
 
 function showModule(name) {
@@ -1526,6 +1545,7 @@ function renderModule(n) {
   if(n==='integrantes') renderIntegrantes();
   if(n==='cumples') renderCumples();
   if(n==='registro') renderRegistro();
+  if(n==='disponibilidad') renderDisponibilidad();
   if(n==='canciones') renderCanciones();
   if(n==='partituras') renderPartituras();
   if(n==='setlists') renderSetlists();
@@ -1695,7 +1715,7 @@ function renderDashboard(){
     else { const asg=(next.data.integrantes||[]).map(id=>ints.find(i=>i.id===id)).filter(Boolean); crewHtml=asg.length?asg.map(m=>'<div class="crew"><span class="crew-role">'+_esc(m.instrumento||'')+'</span><span class="crew-name">'+_esc(m.nombre)+'</span></div>').join(''):'<p style="color:var(--text3);font-size:14px">La formación aún no está definida.</p>'; }
     const cons=sl?(sl.consid||'').split('\n').map(x=>x.trim()).filter(Boolean):[];
     const ens=DB.get('ensayos').filter(e=>e.estado==='Programado'&&new Date(e.fecha+'T23:59:59')>=now).sort((a,b)=>a.fecha.localeCompare(b.fecha))[0];
-    side=asisBlock(next.key)+`<section><h3>Equipo del domingo</h3>${crewHtml}</section>`
+    side=asisBlock(next.key)+`<section><h3>Equipo del domingo</h3>${crewHtml}</section>`+auHomeBlock(next.key,ens&&ens.fecha)
       +(cons.length?`<section><h3>Consideraciones</h3><ul class="rules">${cons.slice(0,3).map(x=>'<li>'+_fmt(x)+'</li>').join('')}</ul>${cons.length>3?`<button class="linklike" onclick="verPrograma('${sl.id}')">Ver las ${cons.length}</button>`:''}</section>`:'')
       +(ens?`<section><h3>Próximo ensayo</h3><div class="crew"><span class="crew-role">${_esc(fechaLarga(new Date(ens.fecha+'T00:00:00')))}</span><span class="crew-name">${_esc(ens.hora||'')}${ens.hora?' h':''}</span></div></section>`:'')
       +((!CLOUD.on||CLOUD.editor)?pendBlock(list,sls,cans,ints):'');
@@ -2404,6 +2424,7 @@ function renderCalendario(){
       evHtml+=`<div class="cal-event" style="background:rgba(16,185,129,0.2);color:#34d399"><i class="fa fa-drum" style="margin-right:3px"></i>Ensayo${cNueva?' · '+cNueva.titulo.slice(0,10):''}</div>`;
     }
     bdayOn(key.slice(5)).forEach(m=>{ evHtml+=`<div class="cal-event" style="background:rgba(244,114,182,0.2);color:#f9a8d4">🎂 ${_esc(bdayFirst(m))}</div>`; });
+    if(isSun||isThu){ const out=auOut(key); if(out.length){ const t=out.length<=2?out.map(bdayFirst).join(', '):out.length+' ausentes'; evHtml+=`<div class="cal-event" title="${_esc(out.map(i=>i.nombre).join(', '))}" style="background:rgba(245,158,11,0.2);color:#fbbf24">🏖 ${_esc(t)}</div>`; } }
     cell.innerHTML=numHtml+evHtml;
     if(isSun)cell.onclick=()=>openServicio(key);
     if(isThu)cell.onclick=()=>openEnsayoFromCalendar(key);
@@ -3829,6 +3850,51 @@ function firmasRecordar(){
   md.addEventListener('click',e=>{if(e.target===md)md.remove();}); document.body.appendChild(md); document.getElementById('wa-text').value=msg;
 }
 
+// ── Disponibilidad: vacaciones y ausencias de cada integrante. Alimenta el Calendario, el Inicio y la matriz semanal ──
+var AU_TIPOS=['Vacaciones','Viaje','Trabajo o estudio','Otro'];
+function auList(){ return DB.get('ausencias'); }
+function auDay(s,n){ const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return fmtDate(d); }
+function auOut(key){ const l=auList(); return bdayActive().filter(i=>l.some(a=>a.iid===i.id&&a.d1<=key&&key<=a.d2)); }
+function auFmt(s){ const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?(+m[3])+' '+mesesC[+m[2]-1].toLowerCase()+(m[1]!==String(new Date().getFullYear())?' '+m[1]:''):''; }
+function auDias(a){ return Math.round((new Date(a.d2+'T12:00:00')-new Date(a.d1+'T12:00:00'))/864e5)+1; }
+function renderDisponibilidad(){
+  const el=document.getElementById('disp-body'); if(!el) return; const ed=!CLOUD.on||CLOUD.editor, ints=bdayActive(), l=auList(), hoy=fmtDate(new Date());
+  const sel='<select id="au-i">'+ints.map(i=>'<option value="'+i.id+'">'+_esc(i.nombre)+'</option>').join('')+'</select>';
+  const form=ed?'<div class="rg-form no-ro">'
+    +rgF('i','Integrante',sel,2)+rgF('t','Motivo','<select id="au-t">'+rgOpts(AU_TIPOS)+'</select>')
+    +rgF('d','Desde','<input id="au-d1" type="date">')+rgF('h','Hasta (último día fuera)','<input id="au-d2" type="date">')+rgF('n','Nota','<input id="au-n" maxlength="80" placeholder="Opcional">',2)
+    +'<div class="rg-fa"><button class="btn-primary" onclick="auReg()">Registrar ausencia</button></div></div>':'';
+  // matriz: 10 semanas (jueves de ensayo y domingo de servicio)
+  const d0=new Date(); d0.setHours(12,0,0,0); d0.setDate(d0.getDate()+((7-d0.getDay())%7)); const wk=[]; for(let i=0;i<10;i++){ const s=fmtDate(d0); wk.push({s,t:auDay(s,-3)}); d0.setDate(d0.getDate()+7); }
+  const away=(i,k)=>l.some(a=>a.iid===i.id&&a.d1<=k&&k<=a.d2);
+  let mx='<div class="au-wrap"><table class="au-tb"><thead><tr><th></th>'+wk.map(w=>'<th>'+auFmt(w.s)+'</th>').join('')+'</tr></thead><tbody>';
+  ints.forEach(i=>{ mx+='<tr><td class="au-n">'+_esc(i.nombre)+'</td>'+wk.map(w=>{ const j=away(i,w.t), d=away(i,w.s); return '<td><span class="au-c'+(j?' x':'')+(w.t<hoy?' p':'')+'" title="Ensayo jueves '+auFmt(w.t)+(j?' · fuera':'')+'">J</span><span class="au-c'+(d?' x':'')+'" title="Servicio domingo '+auFmt(w.s)+(d?' · fuera':'')+'">D</span></td>'; }).join('')+'</tr>'; });
+  mx+='</tbody><tfoot><tr><td class="au-n">Disponibles el domingo</td>'+wk.map(w=>{ const n=ints.filter(i=>!away(i,w.s)).length; return '<td class="au-s'+(n<ints.length?' low':'')+'">'+n+'/'+ints.length+'</td>'; }).join('')+'</tr></tfoot></table></div>'
+    +'<div class="rg-note">J = ensayo del jueves · D = servicio del domingo · rojo = fuera. «Disponibles el domingo» te dice con cuántos cuentas.</div>';
+  const nm=id=>{ const i=DB.get('integrantes').find(x=>x.id===id); return i?i.nombre:'(integrante eliminado)'; };
+  const row=a=>'<div class="rg-row'+(a.d2<hoy?' done':'')+'"><div class="rg-main"><div class="rg-t">'+_esc(nm(a.iid))+'</div><div class="rg-s">'+_esc(a.tipo)+' · '+auFmt(a.d1)+(a.d2!==a.d1?' → '+auFmt(a.d2):'')+' · '+auDias(a)+(auDias(a)===1?' día':' días')+'</div>'+(a.nota?'<div class="rg-s" style="font-style:italic">'+_esc(a.nota)+'</div>':'')+'</div>'
+    +(a.d1<=hoy&&hoy<=a.d2?'<span class="badge" style="background:rgba(245,158,11,.2);color:#fbbf24">Fuera ahora</span>':'')
+    +(ed?'<button class="rg-x no-ro" title="Quitar" onclick="auDel(\''+a.id+'\')"><i class="fa fa-trash"></i></button>':'')+'</div>';
+  const vig=l.filter(a=>a.d2>=hoy).sort((a,b)=>a.d1.localeCompare(b.d1)), pas=l.filter(a=>a.d2<hoy).sort((a,b)=>b.d1.localeCompare(a.d1));
+  el.innerHTML=form+'<div class="rg-h" style="margin-top:0">Próximas 10 semanas</div>'+(ints.length?mx:'<div class="rg-empty">Primero agrega integrantes activos.</div>')
+    +'<div class="rg-h">Ausencias vigentes y próximas ('+vig.length+')</div>'+(vig.map(row).join('')||'<div class="rg-empty">Nadie ha avisado ausencias. Todo el equipo está disponible.</div>')
+    +(pas.length?'<div class="rg-h">Anteriores ('+pas.length+')</div>'+pas.slice(0,15).map(row).join(''):'');
+}
+function auReg(){
+  if(CLOUD.on&&!CLOUD.editor) return; const iid=(document.getElementById('au-i')||{}).value, t=(document.getElementById('au-t')||{}).value;
+  let d1=(document.getElementById('au-d1')||{}).value, d2=(document.getElementById('au-d2')||{}).value||d1, n=((document.getElementById('au-n')||{}).value||'').trim().slice(0,80);
+  if(!iid||!d1){ showToast('Elige al integrante y la fecha de inicio','warning'); return; }
+  if(d2<d1){ const x=d1; d1=d2; d2=x; }
+  const l=auList(); l.push({id:DB.id(),iid,tipo:AU_TIPOS.includes(t)?t:'Otro',d1,d2,nota:n}); DB.set('ausencias',l); renderDisponibilidad(); showToast('Ausencia registrada');
+}
+function auDel(id){ if(CLOUD.on&&!CLOUD.editor) return; if(!confirm('¿Quitar esta ausencia?')) return; DB.set('ausencias',auList().filter(a=>a.id!==id)); renderDisponibilidad(); }
+function auHomeBlock(sunKey,ensKey){
+  const asg=((DB.getObj('servicios')[sunKey]||{}).integrantes)||[]; const f=k=>auOut(k); const sun=f(sunKey), ens=ensKey?f(ensKey):[];
+  if(!sun.length&&!ens.length) return '';
+  const names=(a,mark)=>a.map(i=>_esc(bdayFirst(i))+(mark&&asg.includes(i.id)?' <span style="color:#fbbf24">(asignado)</span>':'')).join(', ');
+  return '<section><h3>Ausencias próximas</h3>'+(sun.length?'<div class="crew"><span class="crew-role">Domingo</span><span class="crew-name">'+names(sun,true)+'</span></div>':'')+(ens.length?'<div class="crew"><span class="crew-role">Ensayo</span><span class="crew-name">'+names(ens,false)+'</span></div>':'')
+    +'<button class="linklike" onclick="showModule(\'disponibilidad\')">Ver disponibilidad</button></section>';
+}
 // ── Registro y KPI: semillero de músicos, visitas y formación. Alimenta el panel de KPI del Plan Estratégico ──
 const RG_KEY={sem:'reg_semillero',vis:'reg_visitas',for:'reg_formacion',ref:'reg_reflex'};
 const RG_EST=['Potencial','En formación','Formado','Integrado','En pausa'];
