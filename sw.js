@@ -1,6 +1,6 @@
 // Service worker — Alabanza ICI. Estrategia: la página SIEMPRE intenta la red primero (así tus
 // actualizaciones aparecen al instante); si no hay conexión, usa la última copia guardada.
-const VERSION='v4-2026-12-10d';
+const VERSION='v4-2026-12-10e';
 const SHELL = `shell-${VERSION}`;
 const RUNTIME = 'runtime-v3';
 const PRECACHE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
@@ -41,4 +41,22 @@ self.addEventListener('fetch', e => {
       }))
     );
   }
+});
+
+// Avisos push (cumpleaños). El servidor envía solo datos: título y texto; aquí se muestran.
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = {}; }
+  const x = d.data || d, n = d.notification || {};
+  const title = x.title || n.title || 'Equipo de Alabanza · ICI Libertad';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: x.body || n.body || '', icon: 'icons/icon-192.png', badge: 'icons/favicon-64.png', tag: x.tag || 'ici', data: { url: x.url || './' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

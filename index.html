@@ -339,6 +339,7 @@ select option{background:var(--bg3)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 // ═══════════ CONFIGURACIÓN NUBE (rellenar una sola vez, ver GUIA_PUBLICACION.md) ═══════════
 // Si apiKey queda vacío, el dashboard funciona como antes (solo local en este navegador).
@@ -347,7 +348,8 @@ window.CLOUD_CONFIG = {
     apiKey: "AIzaSyAAGHANKFSEJkGgm9TkeDoXs2wU7-50lT0",
     authDomain: "team-praise-ici.firebaseapp.com",
     projectId: "team-praise-ici",
-    appId: "1:360330712632:web:68010f1f93b373ed60f8cd"
+    appId: "1:360330712632:web:68010f1f93b373ed60f8cd",
+    messagingSenderId: "360330712632"
   },
   editorEmail: "reymanager@gmail.com"   // correo del único editor (Hernán)
 };
@@ -1117,7 +1119,7 @@ function cloudAfterAuth(u){
 function cloudListen(){
   if(_cloudUnsubs.length) return;
   let t=null;
-  const firstRender=()=>{ if(!CLOUD.first)return; CLOUD.first=false; cloudApplyMode(); initCalendar(); renderDashboard(); updateBadges();
+  const firstRender=()=>{ if(!CLOUD.first)return; CLOUD.first=false; cloudApplyMode(); initCalendar(); renderDashboard(); updateBadges(); setTimeout(pushRefresh,3000);
     if(CLOUD.editor && !DB.get('canciones').length) showToast('La nube está vacía: usa "Publicar mis datos locales"','info'); };
   _cloudUnsubs.push(CLOUD.db.collection('mod').onSnapshot({includeMetadataChanges:true},snap=>{
     snap.docChanges().forEach(ch=>{ if(ch.type==='removed') delete MEM[ch.doc.id]; else MEM[ch.doc.id]=ch.doc.data().d; });
@@ -1783,7 +1785,7 @@ function renderCumples(){
   let h='<div class="bd-list">'+(withD.length?withD.map(x=>row(x.i,x.n)).join(''):'')+without.map(i=>row(i,null)).join('')+'</div>';
   if(canEd) h+='<p class="no-ro" style="color:var(--text3);font-size:12.5px;max-width:760px;margin-top:12px;line-height:1.5">Elige día y mes de cada integrante y se guarda al instante. El día del cumpleaños, el panel de Inicio muestra «Saludar al grupo» y, si abres la app ese día, te avisa. «Agregar a mi calendario» descarga un archivo con todos los cumpleaños que puedes abrir en Google Calendar o en el calendario de tu celular, para que te avise cada año.</p>';
   if(!all.length) h='<div class="empty-state"><i class="fa fa-cake-candles"></i><p>No hay integrantes activos</p></div>';
-  body.innerHTML=pfBdayCard()+h;
+  body.innerHTML=pushCard()+pfBdayCard()+h;
   if(canEd) all.forEach(i=>bdayFillSel('bdd-'+i.id,'bdm-'+i.id,i.cumple));
   if(document.getElementById('pf-d')){ const me=pfMe(); bdayFillSel('pf-d','pf-m',me&&me.cumple); }
 }
@@ -3904,6 +3906,49 @@ function pfBdayCard(){
   if(me){ if(!pfOwn(me.id)) h+='<div class="rg-note" style="color:#fbbf24">Este perfil está vinculado a otra cuenta. Avísale a Hernán.</div>';
     else h+='<div style="display:flex;gap:8px;margin-top:8px"><select class="bd-sel" id="pf-d" onchange="pfBdaySet()"></select><select class="bd-sel" id="pf-m" onchange="pfBdaySet()"></select></div><div class="rg-note">Se guarda al instante y el equipo lo ve en Cumpleaños.</div>'; }
   return h+'</div>';
+}
+// ── Avisos push (cumpleaños): cada dispositivo se registra en `push/{hash}`; un GitHub Action envía los avisos cada mañana ──
+var PUSH_LS='ici_push', PUSH_T='ici_push_t';
+function pushSupported(){ try{ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!(window.firebase&&firebase.messaging); }catch(e){ return false; } }
+function pushIOSInstall(){ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); const st=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches); return ios&&!st; }
+function pushHash(s){ let a=5381,b=52711; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a=((a*33)^c)>>>0; b=((b*31)+c)>>>0; } return a.toString(36)+b.toString(36)+s.length.toString(36); }
+async function pushGetToken(){
+  const reg=await navigator.serviceWorker.ready; const o={serviceWorkerRegistration:reg}; if(CFG.vapid) o.vapidKey=CFG.vapid;
+  return firebase.messaging().getToken(o);
+}
+async function pushStore(tok){
+  const iid=asisMe(), id=pushHash(tok);
+  await CLOUD.db.collection('push').doc(id).set({tok:tok,iid:iid,e:pfMail(),t:firebase.firestore.FieldValue.serverTimestamp()});
+  try{ localStorage.setItem(PUSH_LS,id); localStorage.setItem(PUSH_T,String(Date.now())); }catch(e){}
+}
+async function pushOn(){
+  if(!CLOUD.on||!asisMe()){ showToast('Primero elige tu nombre','warning'); return; }
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){ showToast('No diste permiso. Puedes activarlo desde el candado de la barra de direcciones','warning'); renderCumples(); return; }
+    const tok=await pushGetToken(); if(!tok) throw new Error('sin token');
+    await pushStore(tok); showToast('¡Listo! Avisos activados en este dispositivo');
+  }catch(e){ showToast('No se pudo activar: '+(e&&e.code==='permission-denied'?'sin permiso en Firestore (publica las reglas nuevas)':(e&&e.message)||e),'error'); }
+  renderCumples();
+}
+async function pushOff(){
+  try{ const id=localStorage.getItem(PUSH_LS); if(id) await CLOUD.db.collection('push').doc(id).delete(); try{ await firebase.messaging().deleteToken(); }catch(e){} localStorage.removeItem(PUSH_LS); showToast('Avisos desactivados en este dispositivo','info'); }
+  catch(e){ showToast('No se pudo desactivar: '+e.message,'error'); }
+  renderCumples();
+}
+function pushRefresh(){ // renueva el registro una vez al día (los tokens cambian de vez en cuando)
+  try{ if(!CLOUD.on||!pushSupported()||Notification.permission!=='granted'||!asisMe()||!localStorage.getItem(PUSH_LS)) return;
+    if(Date.now()-(+localStorage.getItem(PUSH_T)||0)<864e5) return;
+    pushGetToken().then(t=>{ if(t) return pushStore(t); }).catch(()=>{}); }catch(e){}
+}
+function pushCard(){
+  if(!CLOUD.on) return ''; let b;
+  if(!pushSupported()) b=pushIOSInstall()?'En iPhone, instala la app: toca <b>Compartir</b> → <b>Agregar a pantalla de inicio</b> y ábrela desde ese ícono. Luego vuelve aquí.':'Este navegador no admite avisos en el teléfono. Prueba con Chrome o Edge.';
+  else if(!asisMe()) b=pfIdent();
+  else if(Notification.permission==='denied') b='Los avisos están bloqueados en este navegador. Actívalos desde el candado de la barra de direcciones → Notificaciones → Permitir.';
+  else if(Notification.permission==='granted'&&localStorage.getItem(PUSH_LS)) b='<div class="pf-me">✅ Avisos activos en este dispositivo <button class="linklike" onclick="pushOff()">Desactivar</button></div>'+pfIdent();
+  else b=pfIdent()+'<button class="btn-primary" style="margin-top:10px" onclick="pushOn()">Activar avisos de cumpleaños</button>';
+  return '<div class="pf-card"><div class="rg-h" style="margin:0 0 8px">Avisos en tu teléfono</div>'+b+'<div class="rg-note">Cada mañana te avisamos quién cumple años ese día. Si es tu cumpleaños, recibes el saludo del equipo.</div></div>';
 }
 // ── Disponibilidad: vacaciones y ausencias de cada integrante. Alimenta el Calendario, el Inicio y la matriz semanal ──
 var AU_TIPOS=['Vacaciones','Viaje','Trabajo o estudio','Otro'];

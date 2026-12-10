@@ -1,0 +1,27 @@
+name: Avisos de cumpleaños
+on:
+  schedule:
+    - cron: '15 11 * * *'   # 08:15 hora de Chile en verano
+    - cron: '15 12 * * *'   # 08:15 hora de Chile en invierno (el segundo no repite: queda registrado el envío)
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'prueba = manda un aviso de prueba a todos los dispositivos · forzar = envía los cumpleaños de hoy aunque ya se hayan enviado'
+        type: choice
+        options: [normal, prueba, forzar]
+        default: normal
+permissions:
+  contents: read
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-audit --no-fund firebase-admin@12
+      - run: node scripts/cumples.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          MODO: ${{ github.event.inputs.modo || 'normal' }}
