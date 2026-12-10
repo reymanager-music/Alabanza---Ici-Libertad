@@ -52,6 +52,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);dis
 .au-c.x{background:rgba(239,68,68,.22);color:#f87171}.au-c.p{opacity:.45}
 .au-tb tfoot td{border-top:1px solid var(--border);font-weight:700;color:var(--text2)}.au-s.low{color:#fbbf24}
 
+.pf-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:16px;max-width:1000px}
+.pf-me{font-size:13.5px;color:var(--text2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pf-me b{color:var(--text)}
 /* REGISTRO Y KPI */
 .rg-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;max-width:900px}
 .rg-kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
@@ -994,6 +996,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
 // ======================== DB ========================
 const CFG = window.CLOUD_CONFIG || {};
 const CLOUD = { on: !!(CFG.firebase && CFG.firebase.apiKey && typeof firebase!=='undefined'), editor:false, db:null, auth:null, user:null, first:true };
+var PERF={}, PERF_OK=null;   // perfil propio de cada integrante (cumpleaños y ausencias)
 const ASIS = {}; let ASIS_OK = null;   // asistencia (colección aparte)
 let slAssignDate = null;
 const MEM = {};   // modo nube: copia en memoria (NO toca el localStorage local -> tus datos locales quedan intactos)
@@ -1095,7 +1098,7 @@ function wmUpdate(){
   w.style.display='block';
 }
 let _cloudUnsubs=[];
-function cloudUnlisten(clear){ _cloudUnsubs.forEach(f=>{ try{f();}catch(e){} }); _cloudUnsubs=[]; if(_firUnsub){ try{_firUnsub();}catch(e){} _firUnsub=null; } if(clear){ Object.keys(MEM).forEach(k=>delete MEM[k]); CLOUD.first=true; CLOUD._w=null; CLOUD.editor=false; } }
+function cloudUnlisten(clear){ _cloudUnsubs.forEach(f=>{ try{f();}catch(e){} }); _cloudUnsubs=[]; if(_firUnsub){ try{_firUnsub();}catch(e){} _firUnsub=null; } if(clear){ Object.keys(MEM).forEach(k=>delete MEM[k]); CLOUD.first=true; CLOUD._w=null; CLOUD.editor=false; PERF={}; PERF_OK=null; } }
 function cloudAfterAuth(u){
   CLOUD.user=u||null;
   if(!u){ cloudUnlisten(true); cloudApplyMode(); wmUpdate(); cloudGate('login'); return; }
@@ -1131,7 +1134,7 @@ function cloudListen(){
     snap.docChanges().forEach(ch=>{ if(ch.type==='removed') delete ASIS[ch.doc.id]; else ASIS[ch.doc.id]=ch.doc.data(); });
     clearTimeout(ta); ta=setTimeout(()=>{ if(!CLOUD.first && document.getElementById('home') && currentModule==='dashboard' && !document.getElementById('asis-who')) renderDashboard(); },350);
   }, err=>{ if(err&&err.code==='permission-denied'){ ASIS_OK=false; } }));
-  firmaListen();
+  firmaListen(); pfListen();
 }
 function cloudStart(){
   firebase.initializeApp(CFG.firebase);
@@ -1738,7 +1741,7 @@ function bdayFillSel(dId,mId,val){
   d.innerHTML='<option value="">Día</option>'+Array.from({length:31},(_,i)=>{const v=String(i+1).padStart(2,'0');return '<option value="'+v+'"'+(v===vd?' selected':'')+'>'+(i+1)+'</option>';}).join('');
   m.innerHTML='<option value="">Mes</option>'+BD_MESES.map((n,i)=>{const v=String(i+1).padStart(2,'0');return '<option value="'+v+'"'+(v===vm?' selected':'')+'>'+n[0].toUpperCase()+n.slice(1)+'</option>';}).join('');
 }
-function bdayActive(){ return DB.get('integrantes').filter(i=>(i.estado||'Activo')==='Activo'); }
+function bdayActive(){ return DB.get('integrantes').filter(i=>(i.estado||'Activo')==='Activo').map(i=>{ const p=PERF[i.id]; return (p&&p.c)?Object.assign({},i,{cumple:p.c}):i; }); }
 function bdayOn(md){ return bdayActive().filter(i=>i.cumple===md); }
 function bdayNext(md){ // días hasta el próximo cumpleaños (0 = hoy)
   const [m,d]=md.split('-').map(Number); const t=new Date(); t.setHours(0,0,0,0);
@@ -1779,15 +1782,16 @@ function renderCumples(){
   let h='<div class="bd-list">'+(withD.length?withD.map(x=>row(x.i,x.n)).join(''):'')+without.map(i=>row(i,null)).join('')+'</div>';
   if(canEd) h+='<p class="no-ro" style="color:var(--text3);font-size:12.5px;max-width:760px;margin-top:12px;line-height:1.5">Elige día y mes de cada integrante y se guarda al instante. El día del cumpleaños, el panel de Inicio muestra «Saludar al grupo» y, si abres la app ese día, te avisa. «Agregar a mi calendario» descarga un archivo con todos los cumpleaños que puedes abrir en Google Calendar o en el calendario de tu celular, para que te avise cada año.</p>';
   if(!all.length) h='<div class="empty-state"><i class="fa fa-cake-candles"></i><p>No hay integrantes activos</p></div>';
-  body.innerHTML=h;
+  body.innerHTML=pfBdayCard()+h;
   if(canEd) all.forEach(i=>bdayFillSel('bdd-'+i.id,'bdm-'+i.id,i.cumple));
+  if(document.getElementById('pf-d')){ const me=pfMe(); bdayFillSel('pf-d','pf-m',me&&me.cumple); }
 }
 function bdaySet(id){
   const d=document.getElementById('bdd-'+id).value, m=document.getElementById('bdm-'+id).value;
   if((d&&!m)||(!d&&m)) return; // espera a tener día y mes
   const data=DB.get('integrantes'); const k=data.findIndex(x=>x.id===id); if(k<0) return;
   const md=(d&&m)?m+'-'+d:''; if((data[k].cumple||'')===md) return;
-  data[k]=Object.assign({},data[k],{cumple:md}); DB.set('integrantes',data); renderCumples(); showToast(md?'Cumpleaños guardado':'Fecha quitada');
+  data[k]=Object.assign({},data[k],{cumple:md}); DB.set('integrantes',data); if(CLOUD.on&&CLOUD.editor&&PERF[id]&&PERF[id].c) pfWrite(id,{c:md}); renderCumples(); showToast(md?'Cumpleaños guardado':'Fecha quitada');
 }
 const BD_MSGS=[
   n=>'🎂🎉 *¡Feliz cumpleaños, '+n+'!* 🎉🎂\nHoy todo el Equipo de Alabanza y Adoración de ICI Libertad celebra tu vida. Gracias por servir con tanto corazón.\nQue Dios te bendiga y te guarde (Números 6:24-26). 🙌',
@@ -3850,9 +3854,59 @@ function firmasRecordar(){
   md.addEventListener('click',e=>{if(e.target===md)md.remove();}); document.body.appendChild(md); document.getElementById('wa-text').value=msg;
 }
 
+// ── Perfil propio: cada integrante registra SUS ausencias y SU cumpleaños (colección `perfil/{idIntegrante}`) ──
+// No toca los datos del editor: se superponen al leer (ausencias se suman, el cumpleaños propio prevalece).
+function pfClean(o){ // sanea lo que viene de la nube
+  const ok=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||''); const r={c:/^\d{2}-\d{2}$/.test((o&&o.c)||'')?o.c:'',e:String((o&&o.e)||''),a:[]};
+  ((o&&o.a)||[]).slice(0,40).forEach(a=>{ if(a&&ok(a.d1)&&ok(a.d2)&&a.d2>=a.d1) r.a.push({id:String(a.id||'').slice(0,20),tipo:AU_TIPOS.includes(a.tipo)?a.tipo:'Otro',d1:a.d1,d2:a.d2,nota:String(a.nota||'').slice(0,80)}); });
+  return r;
+}
+function pfMail(){ return ((CLOUD.user&&CLOUD.user.email)||'').toLowerCase(); }
+function pfMe(){ const id=asisMe(); return bdayActive().find(i=>i.id===id)||null; }
+function pfWho(id){ try{ if(id)localStorage.setItem('ici_me',id); else localStorage.removeItem('ici_me'); }catch(e){} if(currentModule==='disponibilidad')renderDisponibilidad(); else if(currentModule==='cumples')renderCumples(); else renderDashboard(); }
+function pfCan(iid){ return CLOUD.on&&!CLOUD.editor&&PERF_OK===true&&iid&&iid===asisMe(); }
+function pfOwn(iid){ const p=PERF[iid]; return !p||!p.e||p.e===pfMail(); }
+function pfWrite(iid,patch,ok){
+  const prev=PERF[iid]; const cur=Object.assign({c:'',a:[]},prev||{},patch); cur.e=cur.e||pfMail(); if(!CLOUD.editor)cur.e=pfMail();
+  if(!pfOwn(iid)&&!CLOUD.editor){ showToast('Este perfil ya está vinculado a otra cuenta. Avísale a Hernán','error'); return; }
+  PERF[iid]=pfClean(cur); try{ renderModule(currentModule); }catch(e){}
+  CLOUD.db.collection('perfil').doc(iid).set({i:iid,e:cur.e,c:cur.c||'',a:(cur.a||[]).slice(0,40),t:firebase.firestore.FieldValue.serverTimestamp()})
+    .then(()=>{ if(ok)showToast(ok); })
+    .catch(e=>{ if(prev)PERF[iid]=prev; else delete PERF[iid]; showToast('No se pudo guardar: '+(e.code==='permission-denied'?'sin permiso (¿publicaste las reglas nuevas?)':e.message),'error'); renderModule(currentModule); });
+}
+function pfListen(){
+  _cloudUnsubs.push(CLOUD.db.collection('perfil').onSnapshot(snap=>{
+    PERF_OK=true; snap.docChanges().forEach(ch=>{ if(ch.type==='removed') delete PERF[ch.doc.id]; else PERF[ch.doc.id]=pfClean(ch.doc.data()); });
+    clearTimeout(pfListen._t); pfListen._t=setTimeout(()=>{ if(CLOUD.first) return; if(['disponibilidad','cumples'].includes(currentModule)&&document.activeElement&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return; try{ renderModule(currentModule); if(currentModule==='dashboard')renderDashboard(); }catch(e){} },350);
+  }, err=>{ if(err&&err.code==='permission-denied') PERF_OK=false; }));
+}
+function pfBdaySet(){
+  const iid=asisMe(); const d=document.getElementById('pf-d').value, m=document.getElementById('pf-m').value; if((d&&!m)||(!d&&m)) return; if(!pfCan(iid)) return;
+  pfWrite(iid,{c:(d&&m)?m+'-'+d:''},(d&&m)?'Cumpleaños guardado':'Fecha quitada');
+}
+function pfAus(){
+  const iid=asisMe(); if(!pfCan(iid)) return; let d1=document.getElementById('au-d1').value, d2=document.getElementById('au-d2').value||d1, n=(document.getElementById('au-n').value||'').trim().slice(0,80), t=document.getElementById('au-t').value;
+  if(!d1){ showToast('Elige la fecha de inicio','warning'); return; } if(d2<d1){ const x=d1; d1=d2; d2=x; }
+  const a=((PERF[iid]||{}).a||[]).slice(); if(a.length>=40){ showToast('Llegaste al máximo de ausencias. Avísale a Hernán','warning'); return; }
+  a.push({id:DB.id(),tipo:AU_TIPOS.includes(t)?t:'Otro',d1,d2,nota:n}); pfWrite(iid,{a},'Ausencia registrada');
+}
+function pfQuitar(iid,id){ if(!(pfCan(iid)||CLOUD.editor)) return; if(!confirm('¿Quitar esta ausencia?')) return; pfWrite(iid,{a:((PERF[iid]||{}).a||[]).filter(x=>x.id!==id)},'Ausencia quitada'); renderDisponibilidad(); }
+function pfLiberar(iid){ if(!CLOUD.editor) return; if(!confirm('¿Desvincular la cuenta de este perfil? Se conservan sus datos y otra cuenta podrá tomarlo.')) return; CLOUD.db.collection('perfil').doc(iid).set(Object.assign({i:iid,c:'',a:[]},PERF[iid]||{},{e:'',t:firebase.firestore.FieldValue.serverTimestamp()})).then(()=>showToast('Perfil liberado')).catch(e=>showToast(e.message,'error')); if(PERF[iid])PERF[iid].e=''; renderDisponibilidad(); }
+function pfIdent(){ // selector de "quién soy" (compartido con asistencia)
+  const act=bdayActive(); const me=pfMe();
+  if(me) return '<div class="pf-me">Registrando como <b>'+_esc(me.nombre)+'</b> <button class="linklike" onclick="pfWho(\'\')">No soy '+_esc(bdayFirst(me))+'</button></div>';
+  return '<div class="pf-me">¿Quién eres? <select onchange="pfWho(this.value)"><option value="">Elige tu nombre…</option>'+act.map(i=>'<option value="'+i.id+'">'+_esc(i.nombre)+'</option>').join('')+'</select></div>';
+}
+function pfBdayCard(){
+  if(!(CLOUD.on&&!CLOUD.editor)) return ''; if(PERF_OK!==true) return '';
+  const me=pfMe(); let h='<div class="pf-card"><div class="rg-h" style="margin:0 0 8px">Mi cumpleaños</div>'+pfIdent();
+  if(me){ if(!pfOwn(me.id)) h+='<div class="rg-note" style="color:#fbbf24">Este perfil está vinculado a otra cuenta. Avísale a Hernán.</div>';
+    else h+='<div style="display:flex;gap:8px;margin-top:8px"><select class="bd-sel" id="pf-d" onchange="pfBdaySet()"></select><select class="bd-sel" id="pf-m" onchange="pfBdaySet()"></select></div><div class="rg-note">Se guarda al instante y el equipo lo ve en Cumpleaños.</div>'; }
+  return h+'</div>';
+}
 // ── Disponibilidad: vacaciones y ausencias de cada integrante. Alimenta el Calendario, el Inicio y la matriz semanal ──
 var AU_TIPOS=['Vacaciones','Viaje','Trabajo o estudio','Otro'];
-function auList(){ return DB.get('ausencias'); }
+function auList(){ const l=DB.get('ausencias').slice(); Object.keys(PERF).forEach(k=>(PERF[k].a||[]).forEach(a=>l.push({id:a.id,iid:k,tipo:a.tipo,d1:a.d1,d2:a.d2,nota:a.nota,pf:1}))); return l; }
 function auDay(s,n){ const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return fmtDate(d); }
 function auOut(key){ const l=auList(); return bdayActive().filter(i=>l.some(a=>a.iid===i.id&&a.d1<=key&&key<=a.d2)); }
 function auFmt(s){ const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?(+m[3])+' '+mesesC[+m[2]-1].toLowerCase()+(m[1]!==String(new Date().getFullYear())?' '+m[1]:''):''; }
@@ -3864,6 +3918,10 @@ function renderDisponibilidad(){
     +rgF('i','Integrante',sel,2)+rgF('t','Motivo','<select id="au-t">'+rgOpts(AU_TIPOS)+'</select>')
     +rgF('d','Desde','<input id="au-d1" type="date">')+rgF('h','Hasta (último día fuera)','<input id="au-d2" type="date">')+rgF('n','Nota','<input id="au-n" maxlength="80" placeholder="Opcional">',2)
     +'<div class="rg-fa"><button class="btn-primary" onclick="auReg()">Registrar ausencia</button></div></div>':'';
+  let mine=''; if(CLOUD.on&&!CLOUD.editor&&PERF_OK===true){ const me=pfMe(); mine='<div class="pf-card"><div class="rg-h" style="margin:0 0 8px">Registra tus ausencias</div>'+pfIdent();
+    if(me&&!pfOwn(me.id)) mine+='<div class="rg-note" style="color:#fbbf24">Este perfil está vinculado a otra cuenta. Avísale a Hernán.</div>';
+    else if(me) mine+='<div class="rg-form" style="margin-top:10px">'+rgF('t','Motivo','<select id="au-t">'+rgOpts(AU_TIPOS)+'</select>')+rgF('d','Desde','<input id="au-d1" type="date">')+rgF('h','Hasta (último día fuera)','<input id="au-d2" type="date">')+rgF('n','Nota','<input id="au-n" maxlength="80" placeholder="Opcional">',2)+'<div class="rg-fa"><button class="btn-primary" onclick="pfAus()">Registrar mi ausencia</button></div></div>';
+    mine+='</div>'; }
   // matriz: 10 semanas (jueves de ensayo y domingo de servicio)
   const d0=new Date(); d0.setHours(12,0,0,0); d0.setDate(d0.getDate()+((7-d0.getDay())%7)); const wk=[]; for(let i=0;i<10;i++){ const s=fmtDate(d0); wk.push({s,t:auDay(s,-3)}); d0.setDate(d0.getDate()+7); }
   const away=(i,k)=>l.some(a=>a.iid===i.id&&a.d1<=k&&k<=a.d2);
@@ -3874,10 +3932,11 @@ function renderDisponibilidad(){
   const nm=id=>{ const i=DB.get('integrantes').find(x=>x.id===id); return i?i.nombre:'(integrante eliminado)'; };
   const row=a=>'<div class="rg-row'+(a.d2<hoy?' done':'')+'"><div class="rg-main"><div class="rg-t">'+_esc(nm(a.iid))+'</div><div class="rg-s">'+_esc(a.tipo)+' · '+auFmt(a.d1)+(a.d2!==a.d1?' → '+auFmt(a.d2):'')+' · '+auDias(a)+(auDias(a)===1?' día':' días')+'</div>'+(a.nota?'<div class="rg-s" style="font-style:italic">'+_esc(a.nota)+'</div>':'')+'</div>'
     +(a.d1<=hoy&&hoy<=a.d2?'<span class="badge" style="background:rgba(245,158,11,.2);color:#fbbf24">Fuera ahora</span>':'')
-    +(ed?'<button class="rg-x no-ro" title="Quitar" onclick="auDel(\''+a.id+'\')"><i class="fa fa-trash"></i></button>':'')+'</div>';
+    +(a.pf?((ed||pfCan(a.iid))?'<button class="rg-x" title="Quitar" onclick="pfQuitar(\''+a.iid+'\',\''+a.id+'\')"><i class="fa fa-trash"></i></button>':''):(ed?'<button class="rg-x no-ro" title="Quitar" onclick="auDel(\''+a.id+'\')"><i class="fa fa-trash"></i></button>':''))+'</div>';
   const vig=l.filter(a=>a.d2>=hoy).sort((a,b)=>a.d1.localeCompare(b.d1)), pas=l.filter(a=>a.d2<hoy).sort((a,b)=>b.d1.localeCompare(a.d1));
-  el.innerHTML=form+'<div class="rg-h" style="margin-top:0">Próximas 10 semanas</div>'+(ints.length?mx:'<div class="rg-empty">Primero agrega integrantes activos.</div>')
+  el.innerHTML=mine+form+'<div class="rg-h" style="margin-top:0">Próximas 10 semanas</div>'+(ints.length?mx:'<div class="rg-empty">Primero agrega integrantes activos.</div>')
     +'<div class="rg-h">Ausencias vigentes y próximas ('+vig.length+')</div>'+(vig.map(row).join('')||'<div class="rg-empty">Nadie ha avisado ausencias. Todo el equipo está disponible.</div>')
+    +(CLOUD.on&&CLOUD.editor&&Object.keys(PERF).length?'<div class="rg-h">Perfiles vinculados a una cuenta</div><div class="rg-note">Cada integrante registra lo suyo desde su sesión. Si alguien eligió el nombre equivocado, libera su perfil.</div>'+Object.keys(PERF).map(k=>'<div class="rg-row"><div class="rg-main"><div class="rg-t">'+_esc(((DB.get('integrantes').find(x=>x.id===k))||{}).nombre||k)+'</div><div class="rg-s">'+_esc(PERF[k].e||'(sin vincular)')+'</div></div>'+(PERF[k].e?'<button class="btn-secondary" onclick="pfLiberar(\''+k+'\')">Liberar</button>':'')+'</div>').join(''):'')
     +(pas.length?'<div class="rg-h">Anteriores ('+pas.length+')</div>'+pas.slice(0,15).map(row).join(''):'');
 }
 function auReg(){
@@ -3885,9 +3944,9 @@ function auReg(){
   let d1=(document.getElementById('au-d1')||{}).value, d2=(document.getElementById('au-d2')||{}).value||d1, n=((document.getElementById('au-n')||{}).value||'').trim().slice(0,80);
   if(!iid||!d1){ showToast('Elige al integrante y la fecha de inicio','warning'); return; }
   if(d2<d1){ const x=d1; d1=d2; d2=x; }
-  const l=auList(); l.push({id:DB.id(),iid,tipo:AU_TIPOS.includes(t)?t:'Otro',d1,d2,nota:n}); DB.set('ausencias',l); renderDisponibilidad(); showToast('Ausencia registrada');
+  const l=DB.get('ausencias'); l.push({id:DB.id(),iid,tipo:AU_TIPOS.includes(t)?t:'Otro',d1,d2,nota:n}); DB.set('ausencias',l); renderDisponibilidad(); showToast('Ausencia registrada');
 }
-function auDel(id){ if(CLOUD.on&&!CLOUD.editor) return; if(!confirm('¿Quitar esta ausencia?')) return; DB.set('ausencias',auList().filter(a=>a.id!==id)); renderDisponibilidad(); }
+function auDel(id){ if(CLOUD.on&&!CLOUD.editor) return; if(!confirm('¿Quitar esta ausencia?')) return; DB.set('ausencias',DB.get('ausencias').filter(a=>a.id!==id)); renderDisponibilidad(); }
 function auHomeBlock(sunKey,ensKey){
   const asg=((DB.getObj('servicios')[sunKey]||{}).integrantes)||[]; const f=k=>auOut(k); const sun=f(sunKey), ens=ensKey?f(ensKey):[];
   if(!sun.length&&!ens.length) return '';
