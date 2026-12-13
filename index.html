@@ -65,8 +65,20 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);dis
 .eq-n{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eq-i{font-size:11px;color:var(--text3)}
 .eq-empty{margin:auto;font-size:12px;color:var(--text3);text-align:center;padding:14px}
 .eq-sum{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:11.5px;color:var(--text3)}.eq-sum b{color:var(--text)}.eq-warn{margin-top:6px;font-size:12px;color:#fbbf24}
-body.ro [onclick*="slEquipo"],body.ro [onclick*="hxReprog"],body.ro [onclick*="svcApply"]{display:none!important}
+body.ro [onclick*="slEquipo"],body.ro [onclick*="rolAdd"],body.ro [onclick*="rolQuitar"],body.ro [onclick*="hxReprog"],body.ro [onclick*="svcApply"]{display:none!important}
 .sync-alert{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:14px;border-radius:12px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);color:var(--text2);font-size:13.5px}.sync-alert>i{color:#fbbf24;font-size:18px}.sync-alert b{color:var(--text);display:block;margin-bottom:2px}.sync-alert .btn-primary{margin-left:auto;white-space:nowrap}@media(max-width:700px){.sync-alert{flex-wrap:wrap}.sync-alert .btn-primary{margin-left:0}}
+
+#modal-servicio .modal{max-width:1040px}
+.eq-wrap{grid-template-columns:230px 1fr}@media(max-width:700px){.eq-wrap{grid-template-columns:1fr}}.eq-left .eq-zone{max-height:420px}
+.eq-roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(max-width:820px){.eq-roles{grid-template-columns:1fr}}
+.eq-role{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:8px}.eq-role.need{border-color:rgba(245,158,11,.5)}.eq-role.loose{grid-column:1/-1;border-style:dashed}
+.eq-rh{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);margin-bottom:6px}.eq-rh b{color:var(--text);font-weight:700}.eq-rh i{color:#fbbf24;font-style:normal;font-size:8px}.eq-rh span{margin-left:auto;background:var(--bg2);border-radius:10px;padding:0 7px;font-size:11px}
+.eq-role .eq-zone.eq-rz{min-height:44px;max-height:none;flex-direction:row;flex-wrap:wrap;gap:6px;padding:6px;background:var(--bg2)}.eq-rz .eq-chip{padding:4px 8px}.eq-rz .eq-empty{padding:6px;font-size:11.5px}
+.my-role .mr{padding:8px 0;border-top:1px solid var(--border)}.my-role .mr:first-of-type{border-top:none}.mr-n{font-size:17px;font-weight:700;color:var(--text)}.mr-f{font-size:13px;color:var(--text2);line-height:1.5;margin-top:3px}.mr-none{color:var(--text3);font-size:14px}
+.rl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.rl-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}.rl-card.loose{border-style:dashed}
+.rl-n{font-weight:700;color:var(--text);font-size:14px}.rl-f{font-size:12px;color:var(--text3);line-height:1.45;margin-top:3px}.rl-ps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rl-p{display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border-radius:16px;padding:3px 10px 3px 4px;font-size:12.5px;color:var(--text)}
+.rc-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}.rc-row.ro{padding:8px 0}.rc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.rc-main input,.rc-main textarea{width:100%;font-size:13px}.rc-main textarea{resize:vertical}
+.rc-req{font-size:12px;color:var(--text2);white-space:nowrap;display:flex;gap:6px;align-items:center;margin-top:8px}.rc-btns{display:flex;gap:4px;margin-top:6px}.rc-dot{color:#fbbf24;font-style:normal;font-size:9px}
 /* REGISTRO Y KPI */
 .rg-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;max-width:900px}
 .rg-kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
@@ -761,8 +773,11 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
     <!-- ROLES -->
     <div class="module" id="mod-roles">
       <div class="section-header">
-        <div><div class="section-title">Roles y Asignaciones</div><div class="section-sub">Asigna roles a cada integrante</div></div>
+        <div><div class="section-title">Roles y funciones</div><div class="section-sub">Qué hace cada integrante en cada servicio</div></div>
       </div>
+      <div id="roles-top" style="max-width:1000px"></div>
+      <div class="rg-h" style="margin-top:34px">Habilidades de cada integrante</div>
+      <div class="rg-note" style="margin-bottom:10px">Marca qué roles puede cumplir cada persona (referencia para armar los equipos).</div>
       <div class="table-wrap roles-matrix">
         <table id="roles-table"><thead id="roles-thead"></thead><tbody id="roles-tbody"></tbody></table>
       </div>
@@ -965,7 +980,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
     <div class="form-grid">
       <div class="form-field"><label>Nombre del Servicio</label><input type="text" id="serv-nombre" placeholder="Servicio Dominical 10am"></div>
       <div class="form-field"><label>Set List</label><select id="serv-setlist"><option value="">Sin set list asignado</option></select></div>
-      <div class="form-field span2"><label>Integrantes Asignados</label>
+      <div class="form-field span2"><label>Equipo y roles del servicio</label>
         <div id="serv-integrantes-list"></div>
       </div>
       <div class="form-field span2"><label>Notas</label><textarea id="serv-notas" placeholder="Indicaciones especiales..."></textarea></div>
@@ -1732,11 +1747,13 @@ function renderDashboard(){
     // Lateral: equipo y consideraciones
     const crew=sl?slFormLines(sl).map(l=>{const i=l.indexOf(':'); return {r:l.slice(0,i).trim(),n:l.slice(i+1).trim()};}):[];
     let crewHtml;
-    if(crew.length) crewHtml=crew.map(c=>'<div class="crew"><span class="crew-role">'+_esc(c.r)+'</span><span class="crew-name">'+_esc(c.n)+'</span></div>').join('');
+    const svr=svcRoles(next.data);
+    if(svr.length) crewHtml=svr.map(r=>'<div class="crew" title="'+_esc(r.f)+'"><span class="crew-role">'+_esc(r.n)+'</span><span class="crew-name">'+_esc(r.ids.map(id=>ints.find(i=>i.id===id)).filter(Boolean).map(bdayFirst).join(' · '))+'</span></div>').join('');
+    else if(crew.length) crewHtml=crew.map(c=>'<div class="crew"><span class="crew-role">'+_esc(c.r)+'</span><span class="crew-name">'+_esc(c.n)+'</span></div>').join('');
     else { const asg=(next.data.integrantes||[]).map(id=>ints.find(i=>i.id===id)).filter(Boolean); crewHtml=asg.length?asg.map(m=>'<div class="crew"><span class="crew-role">'+_esc(m.instrumento||'')+'</span><span class="crew-name">'+_esc(m.nombre)+'</span></div>').join(''):'<p style="color:var(--text3);font-size:14px">La formación aún no está definida.</p>'; }
     const cons=sl?(sl.consid||'').split('\n').map(x=>x.trim()).filter(Boolean):[];
     const ens=DB.get('ensayos').filter(e=>e.estado==='Programado'&&new Date(e.fecha+'T23:59:59')>=now).sort((a,b)=>a.fecha.localeCompare(b.fecha))[0];
-    side=asisBlock(next.key)+`<section><h3>Equipo del domingo</h3>${crewHtml}</section>`+auHomeBlock(next.key,ens&&ens.fecha)
+    side=rolMineCard(next.key,next.data)+asisBlock(next.key)+`<section><h3>Equipo del domingo</h3>${crewHtml}</section>`+auHomeBlock(next.key,ens&&ens.fecha)
       +(cons.length?`<section><h3>Consideraciones</h3><ul class="rules">${cons.slice(0,3).map(x=>'<li>'+_fmt(x)+'</li>').join('')}</ul>${cons.length>3?`<button class="linklike" onclick="verPrograma('${sl.id}')">Ver las ${cons.length}</button>`:''}</section>`:'')
       +(ens?`<section><h3>Próximo ensayo</h3><div class="crew"><span class="crew-role">${_esc(fechaLarga(new Date(ens.fecha+'T00:00:00')))}</span><span class="crew-name">${_esc(ens.hora||'')}${ens.hora?' h':''}</span></div></section>`:'')
       +((!CLOUD.on||CLOUD.editor)?pendBlock(list,sls,cans,ints):'');
@@ -2415,7 +2432,7 @@ function hxReprog(key,slId){
   md.innerHTML='<div style="background:var(--card);border-radius:12px;padding:22px;width:400px;max-width:92vw"><h3 style="font-size:15px;margin-bottom:6px">Reprogramar servicio</h3>'
     +'<p style="font-size:13px;color:var(--text3);margin-bottom:12px">Se crea una copia'+(sl?' del set list «'+_esc(sl.nombre)+'»':'')+' en la nueva fecha. El servicio original queda intacto en el historial.</p>'
     +'<label style="font-size:12px;color:var(--text2)">Nueva fecha</label><input type="date" id="hx-d" value="'+def+'" style="width:100%;margin:4px 0 12px">'
-    +((d.integrantes||[]).length?'<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:14px"><input type="checkbox" id="hx-t" checked> Copiar también el equipo ('+d.integrantes.length+')</label>':'')
+    +(((d.integrantes||[]).length)?'<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:14px"><input type="checkbox" id="hx-t" checked> Copiar también el equipo ('+d.integrantes.length+')</label>':'')
     +'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-secondary" id="hx-no">Cancelar</button><button class="btn-primary" id="hx-ok">Reprogramar</button></div></div>';
   document.body.appendChild(md); md.addEventListener('click',e=>{ if(e.target===md) md.remove(); }); md.querySelector('#hx-no').onclick=()=>md.remove();
   md.querySelector('#hx-ok').onclick=()=>{
@@ -2425,14 +2442,50 @@ function hxReprog(key,slId){
     let nid=(cur&&cur.setlistId)||'';
     if(sl){ nid=DB.id(); const cp=JSON.parse(JSON.stringify(sl)); cp.id=nid; cp.fecha=nk; const all=DB.get('setlists'); all.push(cp); DB.set('setlists',all); }
     const t=md.querySelector('#hx-t'); s2[nk]=Object.assign({nombre:'Servicio Dominical',integrantes:[],notas:''},cur||{},{nombre:d.nombre||(cur||{}).nombre||'Servicio Dominical',setlistId:nid});
-    if(t&&t.checked) s2[nk].integrantes=(d.integrantes||[]).slice();
+    if(t&&t.checked){ s2[nk].integrantes=(d.integrantes||[]).slice(); if(d.roles){ s2[nk].roles=JSON.parse(JSON.stringify(d.roles)); s2[nk].rn=JSON.parse(JSON.stringify(d.rn||{})); } }
     DB.set('servicios',s2); md.remove(); showToast('Reprogramado para el '+auFmt(nk)+'. Aparecerá en el tablero cuando le toque'); renderHistorial(); try{ renderDashboard(); }catch(e){}
   };
 }
 
 // ======================== ROLES ========================
 const rolesList=['Líder de Alabanza','Músico Principal','Músico de Apoyo','Vocalista Principal','Corista','Técnico de Audio','Director Musical'];
+// ── Módulo Roles: roles del servicio + catálogo editable de roles y funciones ──
+var ROLV='';
+function rolPick(k){ ROLV=k; rolRenderTop(); }
+function rolCatSet(a){ DB.set('roles_cat',a); rolRenderTop(); }
+function rolSet(id,f,v){
+  if(!eqEd()) return; const a=rolCat().map(x=>Object.assign({},x)); const c=a.find(x=>x.id===id); if(!c) return;
+  if(f==='n'){ v=String(v||'').trim().slice(0,40); if(!v){ showToast('El rol necesita un nombre','warning'); rolRenderTop(); return; } c.n=v; }
+  else if(f==='f') c.f=String(v||'').trim().slice(0,240); else if(f==='req') c.req=v?1:0;
+  rolCatSet(a); showToast('Rol actualizado');
+}
+function rolAdd(){ if(!eqEd()) return; const a=rolCat().map(x=>Object.assign({},x)); a.push({id:'r_'+DB.id(),n:'Nuevo rol',f:'Describe qué hace esta persona en el servicio.'}); rolCatSet(a); showToast('Rol agregado: ponle nombre y función'); }
+function rolQuitar(id){ if(!eqEd()) return; const c=rolCat().find(x=>x.id===id); if(!c||!confirm('¿Quitar el rol «'+c.n+'» del catálogo?\nLos servicios ya guardados conservan su nombre.')) return; rolCatSet(rolCat().filter(x=>x.id!==id)); }
+function rolMover(id,d){ if(!eqEd()) return; const a=rolCat().map(x=>Object.assign({},x)), i=a.findIndex(x=>x.id===id), j=i+d; if(i<0||j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; rolCatSet(a); }
+function rolRenderTop(){
+  const el=document.getElementById('roles-top'); if(!el) return; const ed=eqEd(), sv=DB.getObj('servicios'), sls=DB.get('setlists'), ints=DB.get('integrantes'), now=new Date();
+  const list=Object.keys(sv).map(k=>({k,st:svcStart(k,sls.find(x=>x.id===(sv[k]||{}).setlistId)).date})).filter(x=>x.st.getTime()+3*3600e3>=now.getTime()).sort((a,b)=>a.st-b.st).slice(0,10);
+  if(!list.some(x=>x.k===ROLV)) ROLV=(list[0]||{}).k||'';
+  const d=sv[ROLV]||{}, rs=svcRoles(d), loose=(d.integrantes||[]).filter(id=>!rs.some(r=>r.ids.includes(id)));
+  const nm=id=>{ const m=ints.find(i=>i.id===id); return m?'<span class="rl-p"><span class="avatar" style="width:22px;height:22px;font-size:9px;background:'+avColor(m.nombre)+'">'+initials(m.nombre)+'</span>'+_esc(bdayFirst(m))+'</span>':''; };
+  let h='<div class="rg-h" style="margin-top:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap">Roles de cada servicio'
+    +(list.length?'<select onchange="rolPick(this.value)" style="width:auto;font-size:13px">'+list.map(x=>'<option value="'+x.k+'"'+(x.k===ROLV?' selected':'')+'>'+_esc(fechaLarga(new Date(x.k+'T12:00:00')))+'</option>').join('')+'</select>':'')
+    +(ed&&ROLV?'<button class="btn-primary no-ro" style="margin-left:auto" onclick="openServicio(\''+ROLV+'\')"><i class="fa fa-people-arrows"></i> Armar equipo y roles</button>':'')+'</div>';
+  if(!ROLV) h+='<div class="rg-empty">No hay servicios próximos en el calendario.</div>';
+  else if(!rs.length&&!loose.length) h+='<div class="rg-empty">Este servicio aún no tiene equipo.'+(ed?' Pulsa «Armar equipo y roles».':'')+'</div>';
+  else h+='<div class="rl-grid">'+rs.map(r=>'<div class="rl-card"><div class="rl-n">'+_esc(r.n)+'</div>'+(r.f?'<div class="rl-f">'+_esc(r.f)+'</div>':'')+'<div class="rl-ps">'+r.ids.map(nm).join('')+'</div></div>').join('')
+    +(loose.length?'<div class="rl-card loose"><div class="rl-n">En el equipo, sin rol definido</div><div class="rl-ps">'+loose.map(nm).join('')+'</div></div>':'')+'</div>';
+  const cat=rolCat();
+  h+='<div class="rg-h" style="margin-top:30px;display:flex;align-items:center;gap:12px">Catálogo de roles y funciones'+(ed?'<button class="btn-secondary no-ro" style="margin-left:auto" onclick="rolAdd()"><i class="fa fa-plus"></i> Agregar rol</button>':'')+'</div>'
+    +'<div class="rg-note" style="margin-bottom:10px">'+(ed?'Define cada rol y qué se espera de quien lo cumple: cada integrante lo ve en su pantalla el domingo que le toca. «Imprescindible» avisa cuando un servicio queda sin ese rol.':'Qué se espera de cada rol en el servicio.')+'</div>';
+  h+=cat.map((c,i)=>ed?'<div class="rc-row"><div class="rc-main"><input value="'+_esc(c.n)+'" maxlength="40" onchange="rolSet(\''+c.id+'\',\'n\',this.value)"><textarea rows="2" maxlength="240" onchange="rolSet(\''+c.id+'\',\'f\',this.value)">'+_esc(c.f||'')+'</textarea></div>'
+      +'<label class="rc-req"><input type="checkbox" '+(c.req?'checked':'')+' onchange="rolSet(\''+c.id+'\',\'req\',this.checked)"> Imprescindible</label>'
+      +'<div class="rc-btns"><button class="rg-x" title="Subir" onclick="rolMover(\''+c.id+'\',-1)"'+(i?'':' disabled')+'><i class="fa fa-arrow-up"></i></button><button class="rg-x" title="Bajar" onclick="rolMover(\''+c.id+'\',1)"'+(i<cat.length-1?'':' disabled')+'><i class="fa fa-arrow-down"></i></button><button class="rg-x" title="Quitar" onclick="rolQuitar(\''+c.id+'\')"><i class="fa fa-trash"></i></button></div></div>'
+    :'<div class="rc-row ro"><div class="rc-main"><div class="rl-n">'+_esc(c.n)+(c.req?' <i class="rc-dot" title="Imprescindible">●</i>':'')+'</div><div class="rl-f">'+_esc(c.f||'')+'</div></div></div>').join('');
+  el.innerHTML=h;
+}
 function renderRoles(){
+  rolRenderTop();
   const ints=DB.get('integrantes').filter(i=>i.estado==='Activo');
   const roles=DB.getObj('roles');
   document.getElementById('roles-thead').innerHTML=`<tr><th>Integrante</th>${rolesList.map(r=>`<th style="font-size:10px">${r}</th>`).join('')}</tr>`;
@@ -2510,48 +2563,105 @@ function renderCalendario(){
   renderUpcoming();
 }
 
-// ── Equipo del servicio: tablero de arrastrar y soltar (reemplaza las casillas del modal de servicio) ──
-var EQ={key:'',ids:[]};
+// ── Roles y funciones: catálogo editable + asignación por servicio (tablero de arrastrar y soltar) ──
+var ROL_DEF=[
+ {id:'r_min',n:'Ministro de Alabanza',req:1,f:'Conduce el momento de alabanza y adoración: abre, guía las transiciones y cierra. Define la dirección del set junto al director musical.'},
+ {id:'r_dir',n:'Director musical',f:'Da las entradas, el tempo y los cierres. Coordina a la banda en vivo.'},
+ {id:'r_voz',n:'Voz principal',f:'Lleva la melodía principal de las canciones que se le asignan. Llega con el tono y la letra aprendidos.'},
+ {id:'r_cor',n:'Coros',f:'Arman las armonías y apoyan a la voz principal. Llegan con sus líneas ensayadas.'},
+ {id:'r_bat',n:'Batería',req:1,f:'Marca el pulso y la dinámica del set. Sigue las entradas del director musical.'},
+ {id:'r_baj',n:'Bajo',f:'Sostiene la base armónica junto a la batería.'},
+ {id:'r_gel',n:'Guitarra eléctrica',f:'Aporta texturas y melodías. Cuida el volumen para no tapar las voces.'},
+ {id:'r_gac',n:'Guitarra acústica',f:'Acompaña con el ritmo armónico; es la base de las canciones suaves.'},
+ {id:'r_tec',n:'Teclado',f:'Cubre la armonía y los pads; sostiene los momentos de adoración.'},
+ {id:'r_son',n:'Sonido',req:1,f:'Opera la mesa y los monitores. Prueba de sonido a las 09:30 y mezcla durante todo el servicio.'}
+];
+function rolCat(){ const c=DB.get('roles_cat'); return (c&&c.length)?c:ROL_DEF.map(x=>Object.assign({},x)); }
+function _rolNorm(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+// Roles con personas de un servicio, en el orden del catálogo (los roles que ya no existen conservan su nombre guardado)
+function svcRoles(serv){
+  const cat=rolCat(), r=(serv&&serv.roles)||{}, rn=(serv&&serv.rn)||{}, out=[];
+  cat.forEach(c=>{ if((r[c.id]||[]).length) out.push({id:c.id,n:c.n,f:c.f||'',ids:r[c.id].slice()}); });
+  Object.keys(r).forEach(id=>{ if(!cat.some(c=>c.id===id)&&(r[id]||[]).length) out.push({id,n:(rn[id]||{}).n||'Rol',f:(rn[id]||{}).f||'',ids:r[id].slice()}); });
+  return out;
+}
+function rolMine(serv,iid){ return svcRoles(serv).filter(x=>x.ids.includes(iid)); }
+function rolMsg(serv,m){ const r=rolMine(serv,m.id); return r.length?r.map(x=>x.n).join(' + ')+r.filter(x=>x.f).map(x=>'\n   ▸ _'+x.n+': '+x.f+'_').join(''):m.instrumento; }
+function rolMineCard(key,data){
+  const id=asisMe(); if(!id) return ''; const me=DB.get('integrantes').find(i=>i.id===id); if(!me) return '';
+  const rs=svcRoles(data), any=rs.length||(data.integrantes||[]).length; if(!any) return '';
+  const mine=rs.filter(x=>x.ids.includes(id)); let b;
+  if(mine.length) b=mine.map(x=>'<div class="mr"><div class="mr-n">'+_esc(x.n)+'</div>'+(x.f?'<div class="mr-f">'+_esc(x.f)+'</div>':'')+'</div>').join('');
+  else if((data.integrantes||[]).includes(id)) b='<p class="mr-none">Estás en el equipo de este domingo. Tu rol aún no está definido.</p>';
+  else b='<p class="mr-none">No estás asignado a este servicio.</p>';
+  return '<section class="my-role"><h3>Tu rol este domingo</h3>'+b+'</section>';
+}
+// ---- Tablero del servicio ----
+var EQ={key:'',roles:{},loose:[]};
 function eqEd(){ return !CLOUD.on||CLOUD.editor; }
 function eqAway(id){ return auList().find(a=>a.iid===id&&a.d1<=EQ.key&&EQ.key<=a.d2)||null; }
-function eqChip(i,inTeam){
+function eqTeam(){ const s=new Set(EQ.loose); Object.keys(EQ.roles).forEach(k=>EQ.roles[k].forEach(i=>s.add(i))); return s; }
+function eqChip(i,src){
   const aw=eqAway(i.id), ed=eqEd();
-  return '<div class="eq-chip'+(aw?' away':'')+(inTeam?' in':'')+'" '+(ed?'draggable="true" ondragstart="eqDrag(event,\''+i.id+'\')" ondragend="this.classList.remove(\'drag\')" onclick="eqToggle(\''+i.id+'\')"':'')
-    +' title="'+_esc(aw?'Ausente: '+aw.tipo+' ('+auFmt(aw.d1)+(aw.d2!==aw.d1?' → '+auFmt(aw.d2):'')+')':(ed?(inTeam?'Arrastra fuera para quitar · clic también lo quita':'Arrastra al equipo · clic también lo agrega'):''))+'">'
-    +'<div class="avatar" style="width:26px;height:26px;font-size:10px;background:'+avColor(i.nombre)+'">'+initials(i.nombre)+'</div>'
-    +'<div style="min-width:0"><div class="eq-n">'+_esc(bdayFirst(i))+(aw?' <span title="Ausente">🏖</span>':'')+'</div><div class="eq-i">'+_esc(i.instrumento||'—')+(i.estado&&i.estado!=='Activo'?' · '+_esc(i.estado):'')+'</div></div></div>';
+  const tags=src==='pool'?Object.keys(EQ.roles).filter(k=>EQ.roles[k].includes(i.id)).map(k=>{ const c=rolCat().find(x=>x.id===k); return c?c.n:''; }).filter(Boolean):[];
+  return '<div class="eq-chip'+(aw?' away':'')+'" '+(ed?'draggable="true" ondragstart="eqDrag(event,\''+src+'\',\''+i.id+'\')" ondragend="this.classList.remove(\'drag\')"'+(src!=='pool'?' onclick="eqQuitar(\''+src+'\',\''+i.id+'\')"':''):'')
+    +' title="'+_esc(aw?'Ausente: '+aw.tipo+' ('+auFmt(aw.d1)+(aw.d2!==aw.d1?' → '+auFmt(aw.d2):'')+')':(ed?(src==='pool'?'Arrástralo a un rol':'Arrástralo a otro rol o a la lista · clic lo quita de este rol'):''))+'">'
+    +'<div class="avatar" style="width:24px;height:24px;font-size:9.5px;background:'+avColor(i.nombre)+'">'+initials(i.nombre)+'</div>'
+    +'<div style="min-width:0"><div class="eq-n">'+_esc(bdayFirst(i))+(aw?' <span title="Ausente">🏖</span>':'')+'</div><div class="eq-i">'+(tags.length?_esc(tags.join(' · ')):_esc(i.instrumento||'—'))+'</div></div></div>';
 }
 function eqRender(){
   const el=document.getElementById('serv-integrantes-list'); if(!el) return;
-  const all=DB.get('integrantes'), ed=eqEd(), set=new Set(EQ.ids);
-  const team=EQ.ids.map(id=>all.find(i=>i.id===id)).filter(Boolean);
-  const pool=all.filter(i=>(i.estado||'Activo')==='Activo'&&!set.has(i.id)).sort((a,b)=>String(a.instrumento||'').localeCompare(String(b.instrumento||''))||String(a.nombre).localeCompare(String(b.nombre)));
-  const cnt={}; team.forEach(i=>{ const k=i.instrumento||'—'; cnt[k]=(cnt[k]||0)+1; });
-  const away=team.filter(i=>eqAway(i.id));
+  const all=DB.get('integrantes'), ed=eqEd(), cat=rolCat(), inTeam=eqTeam();
+  const byId=id=>all.find(i=>i.id===id);
+  const pool=all.filter(i=>(i.estado||'Activo')==='Activo').sort((a,b)=>String(a.instrumento||'').localeCompare(String(b.instrumento||''))||String(a.nombre).localeCompare(String(b.nombre)));
+  const dz=(t,a)=>ed?'ondragover="eqOver(event)" ondragleave="eqLeave(event)" ondrop="eqDrop(event,\''+t+'\')"':'';
+  const role=(id,n,f,req,ids)=>'<div class="eq-role'+(req&&!ids.length?' need':'')+'"><div class="eq-rh" title="'+_esc(f||'')+'"><b>'+_esc(n)+'</b>'+(req?'<i title="Imprescindible">●</i>':'')+'<span>'+ids.length+'</span></div>'
+    +'<div class="eq-zone eq-rz" '+dz(id)+'>'+(ids.map(byId).filter(Boolean).map(i=>eqChip(i,id)).join('')||'<div class="eq-empty">'+(ed?'Suelta aquí':'—')+'</div>')+'</div></div>';
+  let roles=cat.map(c=>role(c.id,c.n,c.f,c.req,(EQ.roles[c.id]||[]))).join('');
+  Object.keys(EQ.roles).filter(k=>!cat.some(c=>c.id===k)&&EQ.roles[k].length).forEach(k=>{ roles+=role(k,(EQ.rn&&EQ.rn[k]&&EQ.rn[k].n)||'Rol anterior','',0,EQ.roles[k]); });
+  if(EQ.loose.length) roles+='<div class="eq-role loose"><div class="eq-rh"><b>En el equipo, sin rol</b><span>'+EQ.loose.length+'</span></div><div class="eq-zone eq-rz" '+dz('loose')+'>'+EQ.loose.map(byId).filter(Boolean).map(i=>eqChip(i,'loose')).join('')+'</div></div>';
+  const miss=cat.filter(c=>c.req&&!(EQ.roles[c.id]||[]).length).map(c=>c.n);
+  const away=[...inTeam].map(byId).filter(i=>i&&eqAway(i.id));
   el.innerHTML='<div class="eq-wrap">'
-    +'<div class="eq-col"><div class="eq-h">Disponibles <span>'+pool.length+'</span></div>'
-    +'<div class="eq-zone" id="eq-pool" '+(ed?'ondragover="eqOver(event)" ondragleave="eqLeave(event)" ondrop="eqDrop(event,false)"':'')+'>'+(pool.map(i=>eqChip(i,false)).join('')||'<div class="eq-empty">Todos están en el equipo</div>')+'</div></div>'
-    +'<div class="eq-col"><div class="eq-h">Equipo del servicio <span>'+team.length+'</span>'+(ed?'<span class="eq-tools"><button type="button" class="eq-lnk" onclick="eqRepetir()" title="Copia el equipo del último servicio con equipo asignado">↺ Repetir anterior</button><button type="button" class="eq-lnk" onclick="eqVaciar()">Vaciar</button></span>':'')+'</div>'
-    +'<div class="eq-zone eq-team" id="eq-team" '+(ed?'ondragover="eqOver(event)" ondragleave="eqLeave(event)" ondrop="eqDrop(event,true)"':'')+'>'+(team.map(i=>eqChip(i,true)).join('')||'<div class="eq-empty">'+(ed?'Arrastra aquí a los integrantes':'Sin equipo asignado')+'</div>')+'</div>'
-    +'<div class="eq-sum">'+(Object.keys(cnt).length?Object.keys(cnt).map(k=>'<span>'+_esc(k)+' <b>'+cnt[k]+'</b></span>').join(''):'')+'</div>'
+    +'<div class="eq-col eq-left"><div class="eq-h">Integrantes <span>'+pool.length+'</span></div><div class="eq-zone" id="eq-pool" '+dz('pool')+'>'+pool.map(i=>eqChip(i,'pool')).join('')+'</div></div>'
+    +'<div class="eq-col"><div class="eq-h">Roles del servicio'+(ed?'<span class="eq-tools">'+(EQ.loose.length?'<button type="button" class="eq-lnk" onclick="eqAuto()" title="Pone a cada persona sin rol en el rol de su instrumento">Asignar por instrumento</button>':'')+'<button type="button" class="eq-lnk" onclick="eqRepetir()" title="Copia roles y equipo del último servicio con equipo">↺ Repetir anterior</button><button type="button" class="eq-lnk" onclick="eqVaciar()">Vaciar</button></span>':'')+'</div>'
+    +'<div class="eq-roles">'+roles+'</div>'
+    +(miss.length?'<div class="eq-warn">⚠ Falta cubrir: '+_esc(miss.join(', '))+'</div>':'')
     +(away.length?'<div class="eq-warn">⚠ Ausente ese día: '+_esc(away.map(bdayFirst).join(', '))+'</div>':'')+'</div></div>';
 }
-function eqDrag(ev,id){ ev.dataTransfer.setData('text/plain',id); ev.dataTransfer.effectAllowed='move'; ev.currentTarget.classList.add('drag'); }
+function eqDrag(ev,src,id){ ev.dataTransfer.setData('text/plain',src+'|'+id); ev.dataTransfer.effectAllowed='move'; ev.currentTarget.classList.add('drag'); }
 function eqOver(ev){ ev.preventDefault(); ev.dataTransfer.dropEffect='move'; ev.currentTarget.classList.add('over'); }
 function eqLeave(ev){ ev.currentTarget.classList.remove('over'); }
-function eqDrop(ev,toTeam){ ev.preventDefault(); ev.currentTarget.classList.remove('over'); const id=ev.dataTransfer.getData('text/plain'); if(id) eqSet(id,toTeam); }
-function eqSet(id,toTeam){
-  if(!eqEd()) return; const has=EQ.ids.includes(id);
-  if(toTeam&&!has){ EQ.ids.push(id); const aw=eqAway(id); if(aw){ const i=DB.get('integrantes').find(x=>x.id===id); showToast((i?bdayFirst(i):'Esta persona')+' está ausente ese día ('+aw.tipo+')','warning'); } }
-  if(!toTeam&&has) EQ.ids=EQ.ids.filter(x=>x!==id);
+function eqDrop(ev,target){ ev.preventDefault(); ev.currentTarget.classList.remove('over'); const d=(ev.dataTransfer.getData('text/plain')||'').split('|'); if(d.length===2) eqMove(d[0],d[1],target); }
+function eqRm(src,id){ if(src==='loose') EQ.loose=EQ.loose.filter(x=>x!==id); else if(EQ.roles[src]){ EQ.roles[src]=EQ.roles[src].filter(x=>x!==id); if(!EQ.roles[src].length) delete EQ.roles[src]; } }
+function eqMove(src,id,target){
+  if(!eqEd()) return;
+  if(target==='pool'){ if(src!=='pool') eqRm(src,id); eqRender(); return; }
+  if(target==='loose'){ if(src==='pool'&&!eqTeam().has(id)) EQ.loose.push(id); eqRender(); return; }
+  if(src===target) return;
+  const cur=EQ.roles[target]||(EQ.roles[target]=[]); if(!cur.includes(id)) cur.push(id);
+  if(src!=='pool') eqRm(src,id); else EQ.loose=EQ.loose.filter(x=>x!==id);
+  const aw=eqAway(id); if(aw){ const i=DB.get('integrantes').find(x=>x.id===id); showToast((i?bdayFirst(i):'Esta persona')+' está ausente ese día ('+aw.tipo+')','warning'); }
   eqRender();
 }
-function eqToggle(id){ eqSet(id,!EQ.ids.includes(id)); }
-function eqVaciar(){ EQ.ids=[]; eqRender(); }
+function eqQuitar(src,id){ if(!eqEd()) return; eqRm(src,id); eqRender(); }
+function eqVaciar(){ EQ.roles={}; EQ.loose=[]; eqRender(); }
 function eqRepetir(){
-  const sv=DB.getObj('servicios'); const prev=Object.keys(sv).filter(k=>k<EQ.key&&(sv[k].integrantes||[]).length).sort().pop();
+  const sv=DB.getObj('servicios'); const prev=Object.keys(sv).filter(k=>k<EQ.key&&((sv[k].integrantes||[]).length||svcRoles(sv[k]).length)).sort().pop();
   if(!prev){ showToast('No hay un servicio anterior con equipo asignado','info'); return; }
-  EQ.ids=(sv[prev].integrantes||[]).slice(); eqRender(); showToast('Equipo copiado del '+auFmt(prev));
+  eqLoad(sv[prev]); eqRender(); showToast('Equipo y roles copiados del '+auFmt(prev));
+}
+function eqLoad(serv){
+  const r={}; Object.keys((serv&&serv.roles)||{}).forEach(k=>{ if((serv.roles[k]||[]).length) r[k]=serv.roles[k].slice(); });
+  EQ.roles=r; EQ.rn=Object.assign({},(serv&&serv.rn)||{}); const inR=new Set(); Object.keys(r).forEach(k=>r[k].forEach(i=>inR.add(i)));
+  EQ.loose=((serv&&serv.integrantes)||[]).filter(i=>!inR.has(i));
+}
+function eqAuto(){
+  const cat=rolCat(), all=DB.get('integrantes'); let n=0;
+  EQ.loose.slice().forEach(id=>{ const m=all.find(i=>i.id===id); if(!m) return; const w=_rolNorm(m.instrumento).split(/[^a-z]+/).filter(x=>x.length>3); if(!w.length) return;
+    let best=null,bs=0; cat.forEach(c=>{ const t=_rolNorm(c.n).split(/[^a-z]+/); const sc=w.filter(x=>t.includes(x)).length; if(sc>bs){ bs=sc; best=c; } });
+    if(best){ (EQ.roles[best.id]||(EQ.roles[best.id]=[])).push(id); EQ.loose=EQ.loose.filter(x=>x!==id); n++; } });
+  eqRender(); showToast(n?n+' asignados por instrumento. Revisa y ajusta':'Ningún instrumento coincide con un rol; arrástralos a mano','info');
 }
 // Desde un set list: abre el servicio de su fecha (o el domingo siguiente) con ese set list preseleccionado
 function slEquipo(id){
@@ -2574,8 +2684,7 @@ function openServicio(dateKey,presetSl){
   const sls=DB.get('setlists');
   document.getElementById('serv-setlist').innerHTML=
     '<option value="">Sin set list</option>'+sls.map(sl=>`<option value="${sl.id}" ${(serv.setlistId||presetSl)===sl.id?'selected':''}>${sl.nombre}</option>`).join('');
-  EQ={key:dateKey,ids:(serv.integrantes||[]).slice()};
-  eqRender();
+  EQ={key:dateKey,roles:{},loose:[]}; eqLoad(serv); eqRender();
   openModal('modal-servicio');
 }
 function saveServicio(notify=false){
@@ -2583,9 +2692,10 @@ function saveServicio(notify=false){
   const nombre=document.getElementById('serv-nombre').value;
   const notas=document.getElementById('serv-notas').value;
   const setlistId=document.getElementById('serv-setlist').value;
-  const integrantes=EQ.key===fecha?EQ.ids.slice():((DB.getObj('servicios')[fecha]||{}).integrantes||[]);
+  const oldS=DB.getObj('servicios')[fecha]||{}; let integrantes=oldS.integrantes||[], roles=oldS.roles, rn=oldS.rn;
+  if(EQ.key===fecha){ integrantes=[...eqTeam()]; roles={}; rn={}; const cat=rolCat(); Object.keys(EQ.roles).forEach(k=>{ if(EQ.roles[k].length){ roles[k]=EQ.roles[k].slice(); const c=cat.find(x=>x.id===k); rn[k]=c?{n:c.n,f:c.f||''}:(EQ.rn&&EQ.rn[k])||{n:'Rol',f:''}; } }); }
   const servicios=DB.getObj('servicios');
-  servicios[fecha]={nombre,integrantes,setlistId,notas};
+  servicios[fecha]=Object.assign({},servicios[fecha]||{},{nombre,integrantes,setlistId,notas,roles,rn});
   DB.set('servicios',servicios);
   closeModal('modal-servicio');
   renderCalendario();
@@ -2738,7 +2848,7 @@ function buildNotifRow(m,serv,sl,cans,songList,fechaStr,dateKey){
 }
 
 function buildMessage(m,serv,sl,cans,songList,fechaStr){
-  return `Hola ${m.nombre.split(' ')[0]} 👋\n\nTe recordamos que estás programado/a para el *${serv.nombre||'Servicio Dominical'}* del ${fechaStr}.\n\n🎵 *Tu rol:* ${m.instrumento}\n\n${sl?`📋 *Set List: ${sl.nombre}*\n${songList}`:'No hay set list asignado aún.'}\n\n${serv.notas?`📌 *Notas:* ${serv.notas}\n\n`:''}¡Que Dios nos permita bendecir juntos ese día! 🙏\n— Ministerio de Alabanza`;
+  return `Hola ${m.nombre.split(' ')[0]} 👋\n\nTe recordamos que estás programado/a para el *${serv.nombre||'Servicio Dominical'}* del ${fechaStr}.\n\n🎵 *Tu rol:* ${rolMsg(serv,m)}\n\n${sl?`📋 *Set List: ${sl.nombre}*\n${songList}`:'No hay set list asignado aún.'}\n\n${serv.notas?`📌 *Notas:* ${serv.notas}\n\n`:''}¡Que Dios nos permita bendecir juntos ese día! 🙏\n— Ministerio de Alabanza`;
 }
 
 function sendWhatsApp(inteId,dateKey){
