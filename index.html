@@ -65,7 +65,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);dis
 .eq-n{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eq-i{font-size:11px;color:var(--text3)}
 .eq-empty{margin:auto;font-size:12px;color:var(--text3);text-align:center;padding:14px}
 .eq-sum{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:11.5px;color:var(--text3)}.eq-sum b{color:var(--text)}.eq-warn{margin-top:6px;font-size:12px;color:#fbbf24}
-body.ro [onclick*="slEquipo"]{display:none!important}
+body.ro [onclick*="slEquipo"],body.ro [onclick*="hxReprog"],body.ro [onclick*="svcApply"]{display:none!important}
+.sync-alert{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:14px;border-radius:12px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);color:var(--text2);font-size:13.5px}.sync-alert>i{color:#fbbf24;font-size:18px}.sync-alert b{color:var(--text);display:block;margin-bottom:2px}.sync-alert .btn-primary{margin-left:auto;white-space:nowrap}@media(max-width:700px){.sync-alert{flex-wrap:wrap}.sync-alert .btn-primary{margin-left:0}}
 /* REGISTRO Y KPI */
 .rg-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;max-width:900px}
 .rg-kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
@@ -562,6 +563,9 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
   <div class="nav-item" onclick="showModule('calendario')">
     <span class="nav-icon"><i class="fa fa-calendar"></i></span><span>Calendario</span>
   </div>
+  <div class="nav-item" onclick="showModule('historial')">
+    <span class="nav-icon"><i class="fa fa-clock-rotate-left"></i></span><span>Historial</span>
+  </div>
   <div class="nav-item" onclick="showModule('disponibilidad')">
     <span class="nav-icon"><i class="fa fa-umbrella-beach"></i></span><span>Disponibilidad</span>
   </div>
@@ -606,6 +610,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
   <div style="font-family:var(--display);font-weight:700;font-size:18px">Más secciones</div>
   <div class="more-grid">
     <button onclick="showModule('calendario');closeMore()"><i class="fa fa-calendar"></i>Calendario</button>
+    <button onclick="showModule('historial');closeMore()"><i class="fa fa-clock-rotate-left"></i>Historial</button>
     <button onclick="showModule('disponibilidad');closeMore()"><i class="fa fa-umbrella-beach"></i>Disponibilidad</button>
     <button onclick="showModule('ensayos');closeMore()"><i class="fa fa-guitar"></i>Ensayos</button>
     <button onclick="showModule('partituras');closeMore()"><i class="fa fa-file-lines"></i>Partituras</button>
@@ -747,12 +752,10 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
     <!-- HISTORIAL -->
     <div class="module" id="mod-historial">
       <div class="section-header">
-        <div><div class="section-title">Historial de Domingos</div><div class="section-sub">Registro de todos los servicios realizados</div></div>
+        <div><div class="section-title">Historial de servicios</div><div class="section-sub">Todo servicio realizado queda guardado aquí para consultarlo o reprogramarlo</div></div>
+        <div class="search-wrap"><i class="fa fa-search"></i><input type="text" class="search-input" id="hx-q" placeholder="Buscar por fecha, set list o persona…" oninput="renderHistorial()"></div>
       </div>
-      <div class="table-wrap">
-        <table><thead><tr><th>Fecha</th><th>Servicio</th><th>Set List</th><th>Integrantes</th><th>Notas</th></tr></thead>
-        <tbody id="historial-tbody"></tbody></table>
-      </div>
+      <div id="hx-body"></div>
     </div>
 
     <!-- ROLES -->
@@ -1720,7 +1723,7 @@ function renderDashboard(){
     }).join('');
     const times=sl&&(sl.inicio||'').trim()?'<div class="sheet-times">'+_fmt(sl.inicio.trim()).replace(/\n/g,'<br>')+'</div>':'';
     main=`<article class="sheet">
-      <header class="sheet-head"><div><div class="sheet-when">${_esc(fechaLarga(next.start))}</div><div class="sheet-sub">${_esc(next.data.nombre||(sl&&sl.nombre)||'Servicio dominical')} — ${next.time} h</div></div><div class="countdown" id="countdown" data-t="${next.start.getTime()}"></div></header>
+      <header class="sheet-head"><div><div class="sheet-when">${_esc(fechaLarga(next.start))}</div><div class="sheet-sub">${_esc(next.data.nombre||'Servicio dominical')}${sl&&sl.nombre&&sl.nombre!==(next.data.nombre||'')?' · '+_esc(sl.nombre):''} — ${next.time} h</div></div><div class="countdown" id="countdown" data-t="${next.start.getTime()}"></div></header>
       ${times}
       ${sl?`<ol class="cues">${cues||'<li class="cue cue-free" style="--c:#7a8599"><span class="cue-n">–</span><div><div class="cue-t">Este Set List aún no tiene canciones</div></div><span></span></li>'}</ol>`
          :`<div class="sheet-empty"><p>Este servicio todavía no tiene un Set List asignado.</p><div class="acts no-ro"><button class="btn-primary" onclick="homeDuplicateFor('${next.key}')"><i class="fa fa-copy"></i> Copiar un Set List anterior</button><button class="btn-secondary" onclick="homeAssign('${next.key}')"><i class="fa fa-link"></i> Asignar uno existente</button></div></div>`}
@@ -1738,11 +1741,12 @@ function renderDashboard(){
       +(ens?`<section><h3>Próximo ensayo</h3><div class="crew"><span class="crew-role">${_esc(fechaLarga(new Date(ens.fecha+'T00:00:00')))}</span><span class="crew-name">${_esc(ens.hora||'')}${ens.hora?' h':''}</span></div></section>`:'')
       +((!CLOUD.on||CLOUD.editor)?pendBlock(list,sls,cans,ints):'');
   }
+  main=svcBanner()+main;
   { const bd=bdayBlock(); if(bd.html) side=bd.today?bd.html+side:side+bd.html; }
   { const rb=reflexBlock(); if(rb) side+=rb; }
   const laterHtml=later.length?`<section class="later"><h3>Los domingos que siguen</h3>${later.map(s=>`<div class="later-row" ${s.sl?`onclick="verPrograma('${s.sl.id}')"`:''}><div class="later-d">${s.start.getDate()}<small>${_esc(s.start.toLocaleDateString('es-CL',{month:'short'}))}</small></div><div><div class="later-n">${_esc(s.data.nombre||'Servicio dominical')}</div><div class="later-s">${s.sl?_esc(s.sl.nombre):'Sin Set List asignado'}</div></div><span class="later-s">${s.sl?slEntries(s.sl).filter(e=>!e.blk).length+' canciones':''}</span></div>`).join('')}</section>`:'';
   root.innerHTML=`<div class="home-grid"><div>${main}</div><aside class="side">${side}</aside></div>${laterHtml}
-    <div class="home-meta"><span><b>${ints.length}</b> integrantes</span><span><b>${cans.length}</b> canciones</span><span><b>${sls.length}</b> set lists</span><span><b>${inv.length}</b> equipos</span></div>`;
+    <div class="home-meta"><span><b>${ints.length}</b> integrantes</span><span><b>${cans.length}</b> canciones</span><span><b>${sls.length}</b> set lists</span><span><b>${inv.length}</b> equipos</span>${(()=>{ const h=hxRows()[0]; return h?`<span><button class="linklike" onclick="showModule('historial')">Último servicio: <b>${_esc(new Date(h.key+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'short'}))}</b>${h.sl?' · '+_esc(h.sl.nombre):''} · ver historial</button></span>`:''; })()}</div>`;
   homeFirst=false; paintCountdown(); homeTimer=setInterval(paintCountdown,20000);
   updateBadges(); bdayRemind();
 }
@@ -2326,7 +2330,7 @@ function saveSetlist(){
   if(!nombre){alert('El nombre es requerido');return;}
   if(!slCurrentSongs.length){alert('Agrega al menos una canción');return;}
   slRegroup();
-  const data=DB.get('setlists'),id=document.getElementById('sl-edit-id').value;
+  const data=DB.get('setlists'),id=document.getElementById('sl-edit-id').value; const oldF=id?((data.find(x=>x.id===id)||{}).fecha||''):'';
   const obj={id:id||DB.id(),nombre,fecha:document.getElementById('sl-fecha').value,
     tipo:document.getElementById('sl-tipo').value,notas:document.getElementById('sl-notas').value,
     canciones:[...slCurrentSongs],
@@ -2335,7 +2339,8 @@ function saveSetlist(){
   if(id){const idx=data.findIndex(x=>x.id===id);data[idx]=obj;}else data.push(obj);
   DB.set('setlists',data);closeModal('modal-setlist');renderSetlists();
   if(slAssignDate&&!id){ const sv=DB.getObj('servicios'); sv[slAssignDate]=Object.assign({nombre:'Servicio Dominical',integrantes:[],notas:''},sv[slAssignDate]||{},{setlistId:obj.id}); DB.set('servicios',sv); slAssignDate=null; showToast('Set list creado y asignado al domingo'); try{if(document.getElementById('home'))renderDashboard();}catch(e){} return; }
-  showToast(id?'Set list actualizado':'Set list creado');
+  const lk=svcLink(obj,oldF); showToast((id?'Set list actualizado':'Set list creado')+(lk?'. '+lk:''));
+  try{ renderDashboard(); if(document.getElementById('cal-grid')) renderCalendario(); }catch(e){}
 }
 function deleteSetlist(id){
   if(!confirm('¿Eliminar este set list?'))return;
@@ -2348,29 +2353,81 @@ function useSetlistInCalendar(id){
 }
 
 // ======================== HISTORIAL ========================
+// ── El calendario manda: set lists, tablero principal e historial ──
+function todayKey(){ return fmtDate(new Date()); }
+function _isKey(k){ return /^\d{4}-\d{2}-\d{2}$/.test(k||''); }
+// Vincula un set list a su fecha en el calendario. Devuelve un texto para el aviso.
+function svcLink(sl,oldFecha,force){
+  const sv=DB.getObj('servicios'); let ch=false, msg=''; const F=sl.fecha, t=todayKey();
+  if(oldFecha&&oldFecha!==F&&sv[oldFecha]&&sv[oldFecha].setlistId===sl.id){ sv[oldFecha]=Object.assign({},sv[oldFecha],{setlistId:''}); ch=true; msg+='Se quitó del '+auFmt(oldFecha)+'. '; }
+  if(_isKey(F)&&F>=t){
+    const cur=sv[F];
+    if(!cur){ sv[F]={nombre:'Servicio Dominical',integrantes:[],notas:'',setlistId:sl.id}; ch=true; msg+='Quedó programado el '+auFmt(F)+' en el calendario.'; }
+    else if(!cur.setlistId||cur.setlistId===sl.id){ if(cur.setlistId!==sl.id){ sv[F]=Object.assign({},cur,{setlistId:sl.id}); ch=true; msg+='Quedó asignado al '+auFmt(F)+' en el calendario.'; } }
+    else { const o=DB.get('setlists').find(x=>x.id===cur.setlistId);
+      if(force||confirm('El '+auFmt(F)+' ya tiene asignado «'+(o?o.nombre:'otro set list')+'» en el calendario.\n\n¿Reemplazarlo por «'+sl.nombre+'»?\n(El anterior no se borra: sigue en Set Lists.)')){ sv[F]=Object.assign({},cur,{setlistId:sl.id}); ch=true; msg+='El '+auFmt(F)+' ahora muestra «'+sl.nombre+'».'; }
+      else msg+='El calendario sigue mostrando «'+(o?o.nombre:'el anterior')+'» el '+auFmt(F)+'.'; }
+  }
+  if(ch) DB.set('servicios',sv); return msg.trim();
+}
+// Set lists con fecha futura que el calendario (y por tanto el tablero) no refleja
+function svcMismatch(){
+  const t=todayKey(), sv=DB.getObj('servicios');
+  return DB.get('setlists').filter(sl=>_isKey(sl.fecha)&&sl.fecha>=t&&(!sv[sl.fecha]||sv[sl.fecha].setlistId!==sl.id)).sort((a,b)=>a.fecha.localeCompare(b.fecha))
+    .map(sl=>({sl,cur:DB.get('setlists').find(x=>x.id===(sv[sl.fecha]||{}).setlistId)||null}));
+}
+function svcApply(id){
+  if(!eqEd()) return; const sl=DB.get('setlists').find(x=>x.id===id); if(!sl) return;
+  const m=svcLink(sl,'',true); showToast(m||'Calendario actualizado'); renderDashboard(); try{ renderCalendario(); }catch(e){}
+}
+function svcBanner(){
+  if(!eqEd()) return ''; const mm=svcMismatch(); if(!mm.length) return '';
+  return mm.slice(0,2).map(x=>'<div class="sync-alert no-ro"><i class="fa fa-triangle-exclamation"></i><div><b>El calendario no muestra «'+_esc(x.sl.nombre)+'»</b><div>Ese set list está fechado el '+_esc(fechaLarga(new Date(x.sl.fecha+'T12:00:00')).toLowerCase())+', pero '+(x.cur?'el calendario tiene «'+_esc(x.cur.nombre)+'».':'ese día no tiene set list asignado.')+'</div></div><button class="btn-primary" onclick="svcApply(\''+x.sl.id+'\')">Usar «'+_esc(x.sl.nombre)+'» ese día</button></div>').join('');
+}
+// Historial: todo servicio ya realizado (o set list con fecha pasada) queda aquí para consultarlo o reprogramarlo
+function hxRows(){
+  const now=new Date(), sv=DB.getObj('servicios'), sls=DB.get('setlists'), t=todayKey(), rows={}; const used=new Set();
+  Object.keys(sv).forEach(k=>{ const d=sv[k]||{}; const sl=sls.find(x=>x.id===d.setlistId); if(sl) used.add(sl.id); const st=svcStart(k,sl);
+    if(st.date.getTime()+3*3600e3<now.getTime()) rows[k]={key:k,data:d,sl}; });
+  sls.forEach(sl=>{ if(!_isKey(sl.fecha)||sl.fecha>=t||used.has(sl.id)) return; const r=rows[sl.fecha]; if(r&&r.sl) return; if(r) r.sl=sl; else rows[sl.fecha]={key:sl.fecha,data:{},sl}; });
+  return Object.values(rows).sort((a,b)=>b.key.localeCompare(a.key));
+}
 function renderHistorial(){
-  const servicios=DB.getObj('servicios');
-  const ints=DB.get('integrantes'),sls=DB.get('setlists');
-  const today=new Date();today.setHours(0,0,0,0);
-  const past=Object.keys(servicios)
-    .map(k=>({key:k,date:new Date(k+'T00:00:00'),data:servicios[k]}))
-    .filter(s=>s.date<today&&s.date.getDay()===0)
-    .sort((a,b)=>b.date-a.date);
-  const tb=document.getElementById('historial-tbody');
-  if(!past.length){tb.innerHTML=`<tr><td colspan="5"><div class="empty-state"><i class="fa fa-history"></i><p>Sin historial aún</p></div></td></tr>`;return;}
-  tb.innerHTML=past.map(s=>{
-    const sl=sls.find(x=>x.id===s.data.setlistId);
-    const names=(s.data.integrantes||[]).map(id=>{
-      const m=ints.find(i=>i.id===id);return m?m.nombre.split(' ')[0]:'';
-    }).filter(Boolean).join(', ');
-    return `<tr>
-      <td><span class="hist-date-pill">${s.date.toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'})}</span></td>
-      <td style="color:var(--text);font-weight:600">${s.data.nombre||'Servicio Dominical'}</td>
-      <td>${sl?`<span class="badge badge-yellow">${sl.nombre}</span>`:'<span class="badge badge-gray">Sin set list</span>'}</td>
-      <td style="font-size:12px">${names||'—'}</td>
-      <td style="font-size:12px;color:var(--text3)">${s.data.notas||'—'}</td>
-    </tr>`;
-  }).join('');
+  const ints=DB.get('integrantes'), el=document.getElementById('hx-body'); if(!el) return;
+  const q=((document.getElementById('hx-q')||{}).value||'').toLowerCase().trim(), ed=eqEd();
+  const nm=r=>(r.data.integrantes||[]).map(id=>{ const m=ints.find(i=>i.id===id); return m?bdayFirst(m):''; }).filter(Boolean).join(', ');
+  const rows=hxRows().filter(r=>!q||((r.data.nombre||'')+' '+(r.sl?r.sl.nombre:'')+' '+nm(r)+' '+(r.data.notas||'')+' '+r.key).toLowerCase().includes(q));
+  if(!rows.length){ el.innerHTML='<div class="empty-state"><i class="fa fa-history"></i><p>'+(q?'Nada coincide con la búsqueda':'Sin servicios realizados aún. Cuando pase la fecha de un servicio, queda guardado aquí.')+'</p></div>'; return; }
+  el.innerHTML='<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Servicio</th><th>Set List</th><th>Equipo</th><th>Notas</th><th></th></tr></thead><tbody>'+rows.map(r=>{
+    const d=new Date(r.key+'T12:00:00');
+    return '<tr><td><span class="hist-date-pill">'+_esc(d.toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'}))+'</span></td>'
+      +'<td style="color:var(--text);font-weight:600">'+_esc(r.data.nombre||'Servicio Dominical')+'</td>'
+      +'<td>'+(r.sl?'<span class="badge badge-yellow" style="cursor:pointer" title="Ver el programa" onclick="verPrograma(\''+r.sl.id+'\')">'+_esc(r.sl.nombre)+'</span>':'<span class="badge badge-gray">Sin set list</span>')+'</td>'
+      +'<td style="font-size:12px">'+(_esc(nm(r))||'—')+'</td><td style="font-size:12px;color:var(--text3)">'+(_esc(r.data.notas||'')||'—')+'</td>'
+      +'<td style="white-space:nowrap">'+(r.sl?'<button class="action-btn" onclick="verPrograma(\''+r.sl.id+'\')">📋 Programa</button> ':'')+(ed?'<button class="action-btn action-green no-ro" onclick="hxReprog(\''+r.key+'\',\''+(r.sl?r.sl.id:'')+'\')" title="Programarlo de nuevo en otra fecha"><i class="fa fa-rotate-right"></i> Reprogramar</button>':'')+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
+}
+function hxReprog(key,slId){
+  if(!eqEd()) return; const sv=DB.getObj('servicios'), d=sv[key]||{}, sl=DB.get('setlists').find(x=>x.id===slId);
+  const dd=new Date(); dd.setHours(12); dd.setDate(dd.getDate()+((7-dd.getDay())%7||7)); const def=fmtDate(dd);
+  document.querySelector('.dup-md')?.remove();
+  const md=document.createElement('div'); md.className='dup-md'; md.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10001;display:flex;align-items:center;justify-content:center;';
+  md.innerHTML='<div style="background:var(--card);border-radius:12px;padding:22px;width:400px;max-width:92vw"><h3 style="font-size:15px;margin-bottom:6px">Reprogramar servicio</h3>'
+    +'<p style="font-size:13px;color:var(--text3);margin-bottom:12px">Se crea una copia'+(sl?' del set list «'+_esc(sl.nombre)+'»':'')+' en la nueva fecha. El servicio original queda intacto en el historial.</p>'
+    +'<label style="font-size:12px;color:var(--text2)">Nueva fecha</label><input type="date" id="hx-d" value="'+def+'" style="width:100%;margin:4px 0 12px">'
+    +((d.integrantes||[]).length?'<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:14px"><input type="checkbox" id="hx-t" checked> Copiar también el equipo ('+d.integrantes.length+')</label>':'')
+    +'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-secondary" id="hx-no">Cancelar</button><button class="btn-primary" id="hx-ok">Reprogramar</button></div></div>';
+  document.body.appendChild(md); md.addEventListener('click',e=>{ if(e.target===md) md.remove(); }); md.querySelector('#hx-no').onclick=()=>md.remove();
+  md.querySelector('#hx-ok').onclick=()=>{
+    const nk=md.querySelector('#hx-d').value; if(!_isKey(nk)||nk<todayKey()){ showToast('Elige una fecha desde hoy en adelante','warning'); return; }
+    const s2=DB.getObj('servicios'), cur=s2[nk]; const o=cur&&DB.get('setlists').find(x=>x.id===cur.setlistId);
+    if(cur&&cur.setlistId&&sl&&!confirm('El '+auFmt(nk)+' ya tiene asignado «'+(o?o.nombre:'otro set list')+'». ¿Reemplazarlo?')) return;
+    let nid=(cur&&cur.setlistId)||'';
+    if(sl){ nid=DB.id(); const cp=JSON.parse(JSON.stringify(sl)); cp.id=nid; cp.fecha=nk; const all=DB.get('setlists'); all.push(cp); DB.set('setlists',all); }
+    const t=md.querySelector('#hx-t'); s2[nk]=Object.assign({nombre:'Servicio Dominical',integrantes:[],notas:''},cur||{},{nombre:d.nombre||(cur||{}).nombre||'Servicio Dominical',setlistId:nid});
+    if(t&&t.checked) s2[nk].integrantes=(d.integrantes||[]).slice();
+    DB.set('servicios',s2); md.remove(); showToast('Reprogramado para el '+auFmt(nk)+'. Aparecerá en el tablero cuando le toque'); renderHistorial(); try{ renderDashboard(); }catch(e){}
+  };
 }
 
 // ======================== ROLES ========================
