@@ -475,6 +475,8 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
 .bd-today{background:linear-gradient(135deg,rgba(244,114,182,.16),rgba(251,191,36,.10));border-color:rgba(244,114,182,.45)!important}
 .bd-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
 .bd-row:last-child{border-bottom:none}
+.rf-card{overflow-wrap:anywhere}.rf-when{font-size:12.5px;color:var(--text3);margin:2px 0 8px}.rf-who{font-weight:700;font-size:15px}.rf-tema{margin-top:6px;font-size:14px;line-height:1.5;color:var(--text2);white-space:pre-wrap;overflow-wrap:anywhere}
+.rg-tema{margin-top:6px;font-size:13.5px;line-height:1.5;color:var(--text2);white-space:pre-wrap;overflow-wrap:anywhere}.rg-rf textarea{flex:1 1 260px;min-width:0;min-height:56px;resize:vertical;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font:13px/1.45 'DM Sans',sans-serif}
 .bd-name{font-weight:600;flex:1;min-width:0}.bd-when{color:var(--text3);font-size:13px;white-space:nowrap}
 .bd-pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(244,114,182,.18);color:#f9a8d4;white-space:nowrap}
 .bd-sel{padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font:inherit;font-size:13px;width:auto;min-width:64px}
@@ -1801,7 +1803,7 @@ function reflexBlock(){
   try{
     const rf=DB.getObj(RG_KEY.ref), hoy=rgToday(), k=rgKpi(); const d=rgSundays(rf).find(x=>x>=hoy); if(!d) return '';
     const r=rf[d]||{}, dt=new Date(d+'T12:00:00'), lab=d===hoy?'Hoy':dt.getDate()+' de '+BD_MESES[dt.getMonth()];
-    return '<section><h3>Reflexión bíblica</h3><div class="bd-row"><span class="bd-name">'+_esc(r.q||'Por asignar')+(r.t?'<div class="bd-when" style="font-weight:400">'+_esc(r.t)+'</div>':'')+'</span><span class="bd-when">'+lab+' · 10:30</span></div>'
+    return '<section class="rf-card"><h3>Reflexión bíblica</h3><div class="rf-when">'+lab+' · 10:30</div><div class="rf-who">'+_esc(r.q||'Por asignar')+'</div>'+(r.t?'<div class="rf-tema">'+_esc(r.t)+'</div>':'')
       +'<p style="color:var(--text3);font-size:12.5px;line-height:1.5;margin-top:8px">'+k.estudios+' de '+RG_META.estudios+' realizadas en '+k.year+'. <button class="linklike" onclick="showModule(\'registro\')">Ver KPI</button></p></section>';
   }catch(e){ return ''; }
 }
@@ -4356,15 +4358,17 @@ function rgRef(ed){
     return '<div class="rg-row'+(r.hecha?' done':'')+'">'
      +(ed?'<button class="rg-chk no-ro'+(r.hecha?' on':'')+'" title="'+(r.hecha?'Marcar como pendiente':'Marcar como realizada')+'" onclick="rgRefToggle(\''+d+'\')"><i class="fa fa-check"></i></button>':'<span class="rg-chk'+(r.hecha?' on':'')+'"><i class="fa fa-check"></i></span>')
      +'<div class="rg-main"><div class="rg-t">Domingo '+lab+(d===hoy?' <span class="badge badge-blue" style="margin-left:6px">Hoy</span>':'')+'</div>'
-     +'<div class="rg-rf"><input list="rg-names" placeholder="¿Quién la realiza?" value="'+_esc(r.q||'')+'" maxlength="60" onchange="rgRefSet(\''+d+'\',\'q\',this.value)"'+(ed?'':' disabled')+'>'
-     +'<input placeholder="Tema o pasaje (opcional)" value="'+_esc(r.t||'')+'" maxlength="100" onchange="rgRefSet(\''+d+'\',\'t\',this.value)"'+(ed?'':' disabled')+'></div></div>'
+     +(ed?'<div class="rg-rf"><input list="rg-names" placeholder="¿Quién la realiza?" value="'+_esc(r.q||'')+'" maxlength="60" onchange="rgRefSet(\''+d+'\',\'q\',this.value)">'
+       +'<textarea placeholder="Tema o pasaje (opcional)" maxlength="200" onchange="rgRefSet(\''+d+'\',\'t\',this.value)">'+_esc(r.t||'')+'</textarea></div>'
+       :'<div class="rg-who" style="margin-top:4px;font-size:14px;font-weight:600">'+_esc(r.q||'Por asignar')+'</div>'+(r.t?'<div class="rg-tema">'+_esc(r.t)+'</div>':''))
+     +'</div>'
      +(!r.hecha&&d<hoy?'<span class="badge" style="background:rgba(239,68,68,.2);color:#f87171">Sin registrar</span>':'')+'</div>'; };
   return dl+'<div class="rg-note" style="margin-top:0">Cada domingo a las 10:30, después de la prueba de sonido. '+(ed?'Anota quién la realiza y márcala con ✓ al terminar: suma al KPI de Reflexiones y estudios bíblicos':'Aquí ves a quién le corresponde cada domingo. Las realizadas suman al KPI de Reflexiones y estudios bíblicos')+' ('+k.reflex+' realizadas en '+k.year+').</div>'
     +(tl?'<div class="rg-fun">'+tl+'</div>':'')
     +'<div class="rg-h">Próximos domingos</div>'+up.map(row).join('')
     +'<div class="rg-h">Domingos anteriores</div>'+(past.map(row).join('')||'<div class="rg-empty">Sin domingos anteriores.</div>');
 }
-function rgRefSet(d,f,v){ if(!rgIsEd()||!/^\d{4}-\d{2}-\d{2}$/.test(d)||(f!=='q'&&f!=='t')) return; const rf=DB.getObj(RG_KEY.ref); rf[d]=Object.assign({},rf[d]||{},{[f]:String(v||'').trim().slice(0,100)}); DB.set(RG_KEY.ref,rf); if(f==='q') renderRegistro(); }
+function rgRefSet(d,f,v){ if(!rgIsEd()||!/^\d{4}-\d{2}-\d{2}$/.test(d)||(f!=='q'&&f!=='t')) return; const rf=DB.getObj(RG_KEY.ref); rf[d]=Object.assign({},rf[d]||{},{[f]:String(v||'').trim().slice(0,f==='t'?200:60)}); DB.set(RG_KEY.ref,rf); if(f==='q') renderRegistro(); }
 function rgRefToggle(d){ if(!rgIsEd()||!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; const rf=DB.getObj(RG_KEY.ref), h=!(rf[d]&&rf[d].hecha); rf[d]=Object.assign({},rf[d]||{},{hecha:h}); DB.set(RG_KEY.ref,rf); renderRegistro(); showToast(h?(rf[d].q?'Reflexión realizada. Suma al KPI':'Reflexión realizada. Anota quién la hizo'):'Vuelve a pendiente'); }
 // Acceso: lista de correos autorizados (colección «acceso», un documento por correo). Solo el editor la ve y la modifica.
 function rgAcc(ed){
