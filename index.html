@@ -54,6 +54,18 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);dis
 
 .pf-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:16px;max-width:1000px}
 .pf-me{font-size:13.5px;color:var(--text2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pf-me b{color:var(--text)}
+
+.eq-wrap{display:grid;grid-template-columns:1fr 1.15fr;gap:12px}@media(max-width:640px){.eq-wrap{grid-template-columns:1fr}}
+.eq-col{min-width:0}.eq-h{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px;display:flex;align-items:center;gap:6px}.eq-h>span:not(.eq-tools){background:var(--bg3);border-radius:10px;padding:1px 8px;font-size:11px;color:var(--text)}
+.eq-tools{margin-left:auto;display:flex;gap:10px}.eq-lnk{background:none;border:none;color:var(--accent3,#7da0ff);font-size:11.5px;cursor:pointer;padding:0}.eq-lnk:hover{text-decoration:underline}
+.eq-zone{min-height:120px;max-height:300px;overflow-y:auto;background:var(--bg3);border:1px dashed var(--border);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;transition:background .15s,border-color .15s}
+.eq-zone.over{border-color:var(--accent);background:rgba(77,124,255,.1)}.eq-team{border-style:solid;border-color:rgba(77,124,255,.35)}
+.eq-chip{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);cursor:grab;user-select:none;transition:border-color .12s}
+.eq-chip:hover{border-color:var(--accent)}.eq-chip.drag{opacity:.4}.eq-chip.away{border-color:rgba(245,158,11,.55)}.eq-chip:active{cursor:grabbing}
+.eq-n{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eq-i{font-size:11px;color:var(--text3)}
+.eq-empty{margin:auto;font-size:12px;color:var(--text3);text-align:center;padding:14px}
+.eq-sum{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:11.5px;color:var(--text3)}.eq-sum b{color:var(--text)}.eq-warn{margin-top:6px;font-size:12px;color:#fbbf24}
+body.ro [onclick*="slEquipo"]{display:none!important}
 /* REGISTRO Y KPI */
 .rg-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;max-width:900px}
 .rg-kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
@@ -951,7 +963,7 @@ body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
       <div class="form-field"><label>Nombre del Servicio</label><input type="text" id="serv-nombre" placeholder="Servicio Dominical 10am"></div>
       <div class="form-field"><label>Set List</label><select id="serv-setlist"><option value="">Sin set list asignado</option></select></div>
       <div class="form-field span2"><label>Integrantes Asignados</label>
-        <div id="serv-integrantes-list" style="max-height:220px;overflow-y:auto;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;flex-wrap:wrap;gap:10px"></div>
+        <div id="serv-integrantes-list"></div>
       </div>
       <div class="form-field span2"><label>Notas</label><textarea id="serv-notas" placeholder="Indicaciones especiales..."></textarea></div>
     </div>
@@ -2106,6 +2118,7 @@ function renderSetlists(){
         <button class="action-btn action-edit" onclick="editSetlist('${sl.id}')"><i class="fa fa-edit"></i> Editar</button>
         <button class="action-btn" onclick="slDuplicate('${sl.id}')" title="Crear un set list nuevo a partir de este" style="background:rgba(160,160,160,.12);border:1px solid rgba(160,160,160,.3)"><i class="fa fa-copy"></i> Duplicar</button>
         <button class="action-btn action-green" onclick="useSetlistInCalendar('${sl.id}')"><i class="fa fa-calendar-plus"></i> Calendario</button>
+        <button class="action-btn" onclick="slEquipo('${sl.id}')" title="Arrastra a los integrantes de este servicio" style="background:rgba(168,85,247,.15);color:#c084fc;border:1px solid rgba(168,85,247,.3)">👥 Equipo</button>
         <button class="action-btn" onclick="whatsappSetlist('${sl.id}')" style="background:rgba(37,211,102,0.15);color:#25D366;border:1px solid rgba(37,211,102,0.3);">📱 WhatsApp</button>
         <button class="action-btn action-delete" onclick="deleteSetlist('${sl.id}')" style="margin-left:auto"><i class="fa fa-trash"></i></button>
       </div>
@@ -2440,7 +2453,58 @@ function renderCalendario(){
   renderUpcoming();
 }
 
-function openServicio(dateKey){
+// ── Equipo del servicio: tablero de arrastrar y soltar (reemplaza las casillas del modal de servicio) ──
+var EQ={key:'',ids:[]};
+function eqEd(){ return !CLOUD.on||CLOUD.editor; }
+function eqAway(id){ return auList().find(a=>a.iid===id&&a.d1<=EQ.key&&EQ.key<=a.d2)||null; }
+function eqChip(i,inTeam){
+  const aw=eqAway(i.id), ed=eqEd();
+  return '<div class="eq-chip'+(aw?' away':'')+(inTeam?' in':'')+'" '+(ed?'draggable="true" ondragstart="eqDrag(event,\''+i.id+'\')" ondragend="this.classList.remove(\'drag\')" onclick="eqToggle(\''+i.id+'\')"':'')
+    +' title="'+_esc(aw?'Ausente: '+aw.tipo+' ('+auFmt(aw.d1)+(aw.d2!==aw.d1?' → '+auFmt(aw.d2):'')+')':(ed?(inTeam?'Arrastra fuera para quitar · clic también lo quita':'Arrastra al equipo · clic también lo agrega'):''))+'">'
+    +'<div class="avatar" style="width:26px;height:26px;font-size:10px;background:'+avColor(i.nombre)+'">'+initials(i.nombre)+'</div>'
+    +'<div style="min-width:0"><div class="eq-n">'+_esc(bdayFirst(i))+(aw?' <span title="Ausente">🏖</span>':'')+'</div><div class="eq-i">'+_esc(i.instrumento||'—')+(i.estado&&i.estado!=='Activo'?' · '+_esc(i.estado):'')+'</div></div></div>';
+}
+function eqRender(){
+  const el=document.getElementById('serv-integrantes-list'); if(!el) return;
+  const all=DB.get('integrantes'), ed=eqEd(), set=new Set(EQ.ids);
+  const team=EQ.ids.map(id=>all.find(i=>i.id===id)).filter(Boolean);
+  const pool=all.filter(i=>(i.estado||'Activo')==='Activo'&&!set.has(i.id)).sort((a,b)=>String(a.instrumento||'').localeCompare(String(b.instrumento||''))||String(a.nombre).localeCompare(String(b.nombre)));
+  const cnt={}; team.forEach(i=>{ const k=i.instrumento||'—'; cnt[k]=(cnt[k]||0)+1; });
+  const away=team.filter(i=>eqAway(i.id));
+  el.innerHTML='<div class="eq-wrap">'
+    +'<div class="eq-col"><div class="eq-h">Disponibles <span>'+pool.length+'</span></div>'
+    +'<div class="eq-zone" id="eq-pool" '+(ed?'ondragover="eqOver(event)" ondragleave="eqLeave(event)" ondrop="eqDrop(event,false)"':'')+'>'+(pool.map(i=>eqChip(i,false)).join('')||'<div class="eq-empty">Todos están en el equipo</div>')+'</div></div>'
+    +'<div class="eq-col"><div class="eq-h">Equipo del servicio <span>'+team.length+'</span>'+(ed?'<span class="eq-tools"><button type="button" class="eq-lnk" onclick="eqRepetir()" title="Copia el equipo del último servicio con equipo asignado">↺ Repetir anterior</button><button type="button" class="eq-lnk" onclick="eqVaciar()">Vaciar</button></span>':'')+'</div>'
+    +'<div class="eq-zone eq-team" id="eq-team" '+(ed?'ondragover="eqOver(event)" ondragleave="eqLeave(event)" ondrop="eqDrop(event,true)"':'')+'>'+(team.map(i=>eqChip(i,true)).join('')||'<div class="eq-empty">'+(ed?'Arrastra aquí a los integrantes':'Sin equipo asignado')+'</div>')+'</div>'
+    +'<div class="eq-sum">'+(Object.keys(cnt).length?Object.keys(cnt).map(k=>'<span>'+_esc(k)+' <b>'+cnt[k]+'</b></span>').join(''):'')+'</div>'
+    +(away.length?'<div class="eq-warn">⚠ Ausente ese día: '+_esc(away.map(bdayFirst).join(', '))+'</div>':'')+'</div></div>';
+}
+function eqDrag(ev,id){ ev.dataTransfer.setData('text/plain',id); ev.dataTransfer.effectAllowed='move'; ev.currentTarget.classList.add('drag'); }
+function eqOver(ev){ ev.preventDefault(); ev.dataTransfer.dropEffect='move'; ev.currentTarget.classList.add('over'); }
+function eqLeave(ev){ ev.currentTarget.classList.remove('over'); }
+function eqDrop(ev,toTeam){ ev.preventDefault(); ev.currentTarget.classList.remove('over'); const id=ev.dataTransfer.getData('text/plain'); if(id) eqSet(id,toTeam); }
+function eqSet(id,toTeam){
+  if(!eqEd()) return; const has=EQ.ids.includes(id);
+  if(toTeam&&!has){ EQ.ids.push(id); const aw=eqAway(id); if(aw){ const i=DB.get('integrantes').find(x=>x.id===id); showToast((i?bdayFirst(i):'Esta persona')+' está ausente ese día ('+aw.tipo+')','warning'); } }
+  if(!toTeam&&has) EQ.ids=EQ.ids.filter(x=>x!==id);
+  eqRender();
+}
+function eqToggle(id){ eqSet(id,!EQ.ids.includes(id)); }
+function eqVaciar(){ EQ.ids=[]; eqRender(); }
+function eqRepetir(){
+  const sv=DB.getObj('servicios'); const prev=Object.keys(sv).filter(k=>k<EQ.key&&(sv[k].integrantes||[]).length).sort().pop();
+  if(!prev){ showToast('No hay un servicio anterior con equipo asignado','info'); return; }
+  EQ.ids=(sv[prev].integrantes||[]).slice(); eqRender(); showToast('Equipo copiado del '+auFmt(prev));
+}
+// Desde un set list: abre el servicio de su fecha (o el domingo siguiente) con ese set list preseleccionado
+function slEquipo(id){
+  const sl=DB.get('setlists').find(x=>x.id===id); if(!sl) return; const sv=DB.getObj('servicios');
+  let key=Object.keys(sv).filter(k=>sv[k].setlistId===id).sort()[0];
+  if(!key){ const d=new Date((sl.fecha||fmtDate(new Date()))+'T12:00:00'); d.setDate(d.getDate()+((7-d.getDay())%7)); key=fmtDate(d); }
+  openServicio(key,id);
+  const cur=sv[key]&&sv[key].setlistId; if(cur&&cur!==id){ const o=DB.get('setlists').find(x=>x.id===cur); showToast('Ese domingo ya tiene otro set list'+(o?': '+o.nombre:'')+'. Si quieres cambiarlo, elígelo en la lista','warning'); }
+}
+function openServicio(dateKey,presetSl){
   const date=new Date(dateKey+'T00:00:00');
   const dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
   document.getElementById('modal-servicio-title').textContent=`${dias[date.getDay()]} ${date.getDate()} de ${meses[date.getMonth()]} ${date.getFullYear()}`;
@@ -2452,16 +2516,9 @@ function openServicio(dateKey){
   // Setlist select
   const sls=DB.get('setlists');
   document.getElementById('serv-setlist').innerHTML=
-    '<option value="">Sin set list</option>'+sls.map(sl=>`<option value="${sl.id}" ${serv.setlistId===sl.id?'selected':''}>${sl.nombre}</option>`).join('');
-  const ints=DB.get('integrantes');
-  const assigned=serv.integrantes||[];
-  const list=document.getElementById('serv-integrantes-list');
-  list.innerHTML=ints.map(i=>`
-    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 10px;background:var(--bg2);border-radius:8px;border:1px solid ${assigned.includes(i.id)?'var(--accent)':'var(--border)'};min-width:150px">
-      <input type="checkbox" value="${i.id}" ${assigned.includes(i.id)?'checked':''} style="accent-color:var(--accent)">
-      <div class="avatar" style="width:24px;height:24px;font-size:10px;flex-shrink:0;background:${avColor(i.nombre)}">${initials(i.nombre)}</div>
-      <div><div style="font-size:13px;font-weight:600;color:var(--text)">${i.nombre}</div><div style="font-size:11px;color:var(--text3)">${i.instrumento}</div></div>
-    </label>`).join('');
+    '<option value="">Sin set list</option>'+sls.map(sl=>`<option value="${sl.id}" ${(serv.setlistId||presetSl)===sl.id?'selected':''}>${sl.nombre}</option>`).join('');
+  EQ={key:dateKey,ids:(serv.integrantes||[]).slice()};
+  eqRender();
   openModal('modal-servicio');
 }
 function saveServicio(notify=false){
@@ -2469,8 +2526,7 @@ function saveServicio(notify=false){
   const nombre=document.getElementById('serv-nombre').value;
   const notas=document.getElementById('serv-notas').value;
   const setlistId=document.getElementById('serv-setlist').value;
-  const checks=document.querySelectorAll('#serv-integrantes-list input[type="checkbox"]:checked');
-  const integrantes=Array.from(checks).map(c=>c.value);
+  const integrantes=EQ.key===fecha?EQ.ids.slice():((DB.getObj('servicios')[fecha]||{}).integrantes||[]);
   const servicios=DB.getObj('servicios');
   servicios[fecha]={nombre,integrantes,setlistId,notas};
   DB.set('servicios',servicios);
