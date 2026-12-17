@@ -1659,8 +1659,8 @@ let homeTimer=null, homeFirst=true;
 const CAT_COL={'adoración':'#5e8bff','santa cena':'#e0607a','predicación':'#ebae45','ofrenda':'#52c490','ministración y predicación':'#45c3d6','despedida':'#a58bff'};
 function catColor(n){const k=(n||'').trim().toLowerCase(); if(!k)return '#7a8599'; if(CAT_COL[k])return CAT_COL[k]; let h=0; for(const ch of k)h=(h*31+ch.charCodeAt(0))%360; return 'hsl('+h+' 55% 62%)';}
 function svcStart(key,sl){
-  let t='11:00';
-  if(sl&&sl.inicio){const m=sl.inicio.match(/(\d{1,2}:\d{2})\s*:?\s*\**\s*Inicio de Servicio/i); if(m)t=m[1];}
+  let t='11:00'; const _h=((DB.getObj('servicios')[key])||{}).hora;
+  if(_h&&/^\d{1,2}:\d{2}$/.test(_h)) t=_h; else if(sl&&sl.inicio){const m=sl.inicio.match(/(\d{1,2}:\d{2})\s*:?\s*\**\s*Inicio de Servicio/i); if(m)t=m[1];}
   const [h,mi]=t.split(':'); const d=new Date(key+'T00:00:00'); d.setHours(+h,+mi,0,0);
   return {date:d,time:t.length<5?'0'+t:t};
 }
@@ -2769,9 +2769,14 @@ function renderFicha(){
     +'<input type="hidden" id="serv-fecha" value="'+key+'">'
     +'<div class="fi-title">'+(ed?'<input class="fi-name" id="serv-nombre" value="'+_esc(nombre)+'" maxlength="80" placeholder="Nombre del servicio" onchange="fiAuto()">':'<h1>'+_esc(nombre)+'</h1>')+'</div>'
     +'<div class="fi-grid"><aside class="side fi-side">'+mine
-    +'<section class="fi-s-times"><h3>Horarios</h3>'+(times?'<div class="fi-times">'+times+'</div>':'<p class="fi-none">'+(ed?'Sin horarios. Se escriben en el programa, en «Inicio / horarios».':'Aún sin horarios.')+'</p>')+'</section>'
+    +'<section class="fi-s-times"><h3>Horarios</h3>'
+      +(ed?'<div class="fi-fld"><label>Hora de inicio del servicio</label><input type="time" id="serv-hora" value="'+_esc(svcStart(key,sl).time)+'" onchange="fiAuto()"></div>'
+        +(sl?'<div class="fi-fld"><label>Horarios del día (llegada, prueba de sonido, inicio…)</label><textarea class="fi-notes" rows="4" onchange="fiSlTxt(\'inicio\',this.value)" placeholder="Una línea por horario">'+_esc(sl.inicio||'')+'</textarea></div>'
+          +((sl.inicio||'').match(/(\d{1,2}:\d{2})\s*:?\s*\**\s*Inicio de Servicio/i)&&(sl.inicio.match(/(\d{1,2}:\d{2})\s*:?\s*\**\s*Inicio de Servicio/i)[1].padStart(5,'0')!==svcStart(key,sl).time)?'<p class="fi-none" style="color:#fbbf24">El texto de horarios dice otra hora de inicio. Corrígelo para que todos vean lo mismo.</p>':''):'<p class="fi-none">Asigna un programa para agregar el detalle de horarios.</p>')
+        :'<div class="fi-times"><b>Inicio: '+_esc(svcStart(key,sl).time)+' h</b>'+(times?'<br>'+times:'')+'</div>')
+    +'</section>'
     +asis
-    +(cons.length?'<section class="fi-s-cons"><h3>Consideraciones</h3><ul class="rules">'+cons.map(x=>'<li>'+_fmt(x)+'</li>').join('')+'</ul></section>':'')
+    +(ed&&sl?'<section class="fi-s-cons"><h3>Consideraciones</h3><textarea class="fi-notes" rows="5" onchange="fiSlTxt(\'consid\',this.value)" placeholder="Una consideración por línea">'+_esc(sl.consid||'')+'</textarea></section>':(cons.length?'<section class="fi-s-cons"><h3>Consideraciones</h3><ul class="rules">'+cons.map(x=>'<li>'+_fmt(x)+'</li>').join('')+'</ul></section>':''))
     +'<section class="fi-s-notes"><h3>Notas</h3>'+(ed?'<textarea id="serv-notas" class="fi-notes" rows="4" placeholder="Indicaciones especiales para este servicio…" onchange="fiAuto()">'+_esc(serv.notas||'')+'</textarea>':((serv.notas||'').trim()?'<p class="fi-notes-ro">'+_esc(serv.notas)+'</p>':'<p class="fi-none">Sin notas.</p>'))+'</section>'
     +'</aside><div class="fi-main">'
     +'<section class="fi-card"><h2>Programa</h2>'+fiProgHtml(sl,ed)+'</section>'
@@ -2823,15 +2828,23 @@ function saveServicio(notify=false,quiet=false){
   const nombre=g('serv-nombre')!==null?g('serv-nombre'):(oldS.nombre||'Servicio Dominical');
   const notas=g('serv-notas')!==null?g('serv-notas'):(oldS.notas||'');
   const setlistId=oldS.setlistId||'';
+  const _hv=g('serv-hora'); const hora=(_hv!==null)?(/^\d{1,2}:\d{2}$/.test(_hv)?_hv:''):(oldS.hora||'');
   let integrantes=oldS.integrantes||[], roles=oldS.roles, rn=oldS.rn;
   if(EQ.key===fecha){ integrantes=[...eqTeam()]; roles={}; rn={}; const cat=rolCat(); Object.keys(EQ.roles).forEach(k=>{ if(EQ.roles[k].length){ roles[k]=EQ.roles[k].slice(); const c=cat.find(x=>x.id===k); rn[k]=c?{n:c.n,f:c.f||''}:(EQ.rn&&EQ.rn[k])||{n:'Rol',f:''}; } }); }
   const servicios=DB.getObj('servicios');
-  servicios[fecha]=Object.assign({},servicios[fecha]||{},{nombre,integrantes,setlistId,notas,roles,rn});
+  servicios[fecha]=Object.assign({},servicios[fecha]||{},{nombre,integrantes,setlistId,notas,roles,rn,hora});
   DB.set('servicios',servicios);
   if(notify) openNotificacionesForDate(fecha);
   else if(!quiet) showToast('Servicio guardado');
 }
 function saveAndNotify(){ saveServicio(true); }
+function fiSlTxt(f,v){
+  if(!eqEd()) return; const sid=(DB.getObj('servicios')[FI.key]||{}).setlistId; if(!sid) return;
+  const all=DB.get('setlists'), i=all.findIndex(x=>x.id===sid); if(i<0) return;
+  all[i]=Object.assign({},all[i],{[f]:v}); DB.set('setlists',all);
+  const z=document.getElementById('fi-saved'); if(z){ z.textContent='Guardado ✓'; z.classList.add('on'); }
+  try{ renderDashboard(); }catch(e){}
+}
 
 // ── Ficha del ensayo (jueves): mismos datos de `ensayos`, el KPI «Canciones lanzadas» sigue igual ──
 function fiKind(key){
