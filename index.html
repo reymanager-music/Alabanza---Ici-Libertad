@@ -1827,11 +1827,14 @@ function bdayBlock(){
   soon.forEach(x=>{ h+='<div class="bd-row"><span class="bd-name">'+_esc(x.i.nombre)+'</span><span class="bd-when">'+_esc(bdayLabel(x.i.cumple))+' · '+bdayIn(x.n.days)+'</span></div>'; });
   return {today:today.length>0,html:h+'</section>'};
 }
+function rfHora(d){
+  try{ const sv=DB.getObj('servicios')[d]||{}, sl=DB.get('setlists').find(x=>x.id===sv.setlistId); const t=svcStart(d,sl).time.split(':'); let m=Math.max(0,(+t[0])*60+(+t[1])-30); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }catch(e){ return '10:30'; }
+}
 function reflexBlock(){
   try{
     const rf=DB.getObj(RG_KEY.ref), hoy=rgToday(), k=rgKpi(); const d=rgSundays(rf).find(x=>x>=hoy); if(!d) return '';
     const r=rf[d]||{}, dt=new Date(d+'T12:00:00'), lab=d===hoy?'Hoy':dt.getDate()+' de '+BD_MESES[dt.getMonth()];
-    return '<section class="rf-card"><h3>Reflexión bíblica</h3><div class="rf-when">'+lab+' · 10:30</div><div class="rf-who">'+_esc(r.q||'Por asignar')+'</div>'+(r.t?'<div class="rf-tema">'+_esc(r.t)+'</div>':'')
+    return '<section class="rf-card"><h3>Reflexión bíblica</h3><div class="rf-when">'+lab+' · '+rfHora(d)+'</div><div class="rf-who">'+_esc(r.q||'Por asignar')+'</div>'+(r.t?'<div class="rf-tema">'+_esc(r.t)+'</div>':'')
       +'<p style="color:var(--text3);font-size:12.5px;line-height:1.5;margin-top:8px">'+k.estudios+' de '+RG_META.estudios+' realizadas en '+k.year+'. <button class="linklike" onclick="showModule(\'registro\')">Ver KPI</button></p></section>';
   }catch(e){ return ''; }
 }
@@ -2774,7 +2777,7 @@ function renderFicha(){
         +(sl?'<div class="fi-fld"><label>Horarios del día (llegada, prueba de sonido, inicio…)</label><textarea class="fi-notes" rows="4" onchange="fiSlTxt(\'inicio\',this.value)" placeholder="Una línea por horario">'+_esc(sl.inicio||'')+'</textarea></div>'
           +((sl.inicio||'').match(/(\d{1,2}:\d{2})\s*:?\s*\**\s*Inicio de Servicio/i)&&(sl.inicio.match(/(\d{1,2}:\d{2})\s*:?\s*\**\s*Inicio de Servicio/i)[1].padStart(5,'0')!==svcStart(key,sl).time)?'<p class="fi-none" style="color:#fbbf24">El texto de horarios dice otra hora de inicio. Corrígelo para que todos vean lo mismo.</p>':''):'<p class="fi-none">Asigna un programa para agregar el detalle de horarios.</p>')
         :'<div class="fi-times"><b>Inicio: '+_esc(svcStart(key,sl).time)+' h</b>'+(times?'<br>'+times:'')+'</div>')
-    +'</section>'
+    +'<p class="fi-none" style="margin-top:8px">Reflexión bíblica: <b>'+rfHora(key)+' h</b></p></section>'
     +asis
     +(ed&&sl?'<section class="fi-s-cons"><h3>Consideraciones</h3><textarea class="fi-notes" rows="5" onchange="fiSlTxt(\'consid\',this.value)" placeholder="Una consideración por línea">'+_esc(sl.consid||'')+'</textarea></section>':(cons.length?'<section class="fi-s-cons"><h3>Consideraciones</h3><ul class="rules">'+cons.map(x=>'<li>'+_fmt(x)+'</li>').join('')+'</ul></section>':''))
     +'<section class="fi-s-notes"><h3>Notas</h3>'+(ed?'<textarea id="serv-notas" class="fi-notes" rows="4" placeholder="Indicaciones especiales para este servicio…" onchange="fiAuto()">'+_esc(serv.notas||'')+'</textarea>':((serv.notas||'').trim()?'<p class="fi-notes-ro">'+_esc(serv.notas)+'</p>':'<p class="fi-none">Sin notas.</p>'))+'</section>'
@@ -4605,13 +4608,13 @@ function rgRef(ed){
   const row=d=>{ const r=rf[d]||{}, dt=new Date(d+'T12:00:00'), lab=dt.getDate()+' de '+BD_MESES[dt.getMonth()]+' '+dt.getFullYear();
     return '<div class="rg-row'+(r.hecha?' done':'')+'">'
      +(ed?'<button class="rg-chk no-ro'+(r.hecha?' on':'')+'" title="'+(r.hecha?'Marcar como pendiente':'Marcar como realizada')+'" onclick="rgRefToggle(\''+d+'\')"><i class="fa fa-check"></i></button>':'<span class="rg-chk'+(r.hecha?' on':'')+'"><i class="fa fa-check"></i></span>')
-     +'<div class="rg-main"><div class="rg-t">Domingo '+lab+(d===hoy?' <span class="badge badge-blue" style="margin-left:6px">Hoy</span>':'')+'</div>'
+     +'<div class="rg-main"><div class="rg-t">Domingo '+lab+' <span style="color:var(--text3);font-weight:500">· '+rfHora(d)+' h</span>'+(d===hoy?' <span class="badge badge-blue" style="margin-left:6px">Hoy</span>':'')+'</div>'
      +(ed?'<div class="rg-rf"><input list="rg-names" placeholder="¿Quién la realiza?" value="'+_esc(r.q||'')+'" maxlength="60" onchange="rgRefSet(\''+d+'\',\'q\',this.value)">'
        +'<textarea placeholder="Tema o pasaje (opcional)" maxlength="200" onchange="rgRefSet(\''+d+'\',\'t\',this.value)">'+_esc(r.t||'')+'</textarea></div>'
        :'<div class="rg-who" style="margin-top:4px;font-size:14px;font-weight:600">'+_esc(r.q||'Por asignar')+'</div>'+(r.t?'<div class="rg-tema">'+_esc(r.t)+'</div>':''))
      +'</div>'
      +(!r.hecha&&d<hoy?'<span class="badge" style="background:rgba(239,68,68,.2);color:#f87171">Sin registrar</span>':'')+'</div>'; };
-  return dl+'<div class="rg-note" style="margin-top:0">Cada domingo a las 10:30, después de la prueba de sonido. '+(ed?'Anota quién la realiza y márcala con ✓ al terminar: suma al KPI de Reflexiones y estudios bíblicos':'Aquí ves a quién le corresponde cada domingo. Las realizadas suman al KPI de Reflexiones y estudios bíblicos')+' ('+k.reflex+' realizadas en '+k.year+').</div>'
+  return dl+'<div class="rg-note" style="margin-top:0">Cada domingo, 30 minutos antes del inicio del servicio (10:30 en el horario habitual), después de la prueba de sonido. '+(ed?'Anota quién la realiza y márcala con ✓ al terminar: suma al KPI de Reflexiones y estudios bíblicos':'Aquí ves a quién le corresponde cada domingo. Las realizadas suman al KPI de Reflexiones y estudios bíblicos')+' ('+k.reflex+' realizadas en '+k.year+').</div>'
     +(tl?'<div class="rg-fun">'+tl+'</div>':'')
     +'<div class="rg-h">Próximos domingos</div>'+up.map(row).join('')
     +'<div class="rg-h">Domingos anteriores</div>'+(past.map(row).join('')||'<div class="rg-empty">Sin domingos anteriores.</div>');
